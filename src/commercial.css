@@ -1,0 +1,161 @@
+.commercial-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+}
+.commercial-tabs button[aria-current="page"] {
+  color: var(--orange, #ff7524);
+  border-color: currentColor;
+}
+.commercial-admin details {
+  border-top: 1px solid #343730;
+  padding: 20px 0;
+}
+.commercial-admin summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.commercial-form {
+  margin: 24px 0 36px;
+  max-width: 100%;
+}
+.commercial-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+.commercial-fields label {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.commercial-fields label:has(input[type="checkbox"]) {
+  display: block;
+}
+.commercial-wide {
+  grid-column: 1 / -1;
+}
+.commercial-form input:not([type="checkbox"]),
+.commercial-form select,
+.commercial-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+.commercial-form select,
+.checkout-grid .form-stack select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  font: inherit;
+}
+.commercial-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  vertical-align: middle;
+}
+.checkout-grid .form-stack > label:has(input[type="checkbox"]) {
+  display: block;
+  min-height: 44px;
+  line-height: 1.6;
+}
+.checkout-grid .form-stack input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
+  accent-color: var(--orange, #ff7524);
+}
+.commercial-form textarea[name="body"] {
+  min-height: 320px;
+}
+.readiness-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid #343730;
+}
+.readiness-list dt {
+  text-transform: capitalize;
+}
+.financial-document {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 20px;
+  background: #151714;
+  font-size: 13px;
+}
+.policy-page h1 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+}
+.policy-page .form-stack {
+  max-width: 680px;
+  margin-top: 32px;
+}
+.policy-page > .policy-body {
+  max-width: 760px;
+}
+.colophon > nav.commercial-tabs {
+  flex-basis: 100%;
+  gap: 14px 24px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.colophon:has(> nav.commercial-tabs) {
+  flex-wrap: wrap;
+}
+.policy-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.commercial-summary {
+  border-top: 1px solid #343730;
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.commercial-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 0;
+}
+.commercial-summary dd {
+  margin: 0;
+}
+.service-commerce {
+  margin: 24px 0;
+  padding: 24px 0;
+  border-top: 1px solid #343730;
+}
+@media (max-width: 640px) {
+  .studio-desk .desk-rail nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .studio-desk .desk-rail nav button {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 8px;
+    white-space: normal;
+  }
+  .commercial-fields {
+    grid-template-columns: 1fr;
+  }
+  .commercial-tabs button {
+    flex: 1 1 40%;
+  }
+}

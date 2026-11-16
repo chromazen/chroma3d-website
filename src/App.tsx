@@ -1,3 +1,5 @@
+import CommercialPages, { policyPaths, policyNames } from "./CommercialPages";
+import "./commercial.css";
 import { SlideUpLines, UnderlineLink } from "./components/EditorialMotion";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MouseEvent } from "react";
@@ -224,6 +226,8 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
         <Printing add={add} />
       ) : path === "/studio" ? (
         <Studio project={project} />
+      ) : path === "/contact" || policyPaths.includes(path.slice(1)) ? (
+        <CommercialPages key={path} slug={path.slice(1)} />
       ) : path === "/admin" ? (
         <Suspense fallback={<main id="main">Loading studio desk…</main>}><Admin/></Suspense>
       ) : path === "/account" ? (
@@ -267,6 +271,7 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
             YouTube <ArrowUpRightIcon />
           </a>
         </div>
+        <nav className="commercial-tabs" aria-label="Customer information"><a href="/contact">Contact</a>{policyPaths.map(slug=><a key={slug} href={"/"+slug}>{policyNames[slug]}</a>)}</nav>
       </footer>
     </div>
   );

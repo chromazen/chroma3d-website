@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { handleGatewayEvent, openPayment, paymentKeys, webhookSecret } from "./payments.ts";
 import type { PaymentMode } from "./payments.ts";
 import { Invalid } from "./errors.ts";
+import { commercialOperation } from "./commercial.ts";
 import {
   digest,
   field,
@@ -168,7 +169,7 @@ function submission(data: Data) {
           pin: field(s.pin, 6, "PIN"),
         }
       : null;
-    return { kind, name, email, items, shipping };
+    return { kind, name, email, items, shipping, billing: data.billing, terms_id: data.terms_id, digital_ack: data.digital_ack };
   }
   const s = data.specification ?? {},
     title = field(data.title, 180, "title");
@@ -287,7 +288,10 @@ async function publish(id: string, status: string) {
 }
 async function refreshSEO() {
   const hook = Deno.env.get("CHROMA_VERCEL_DEPLOY_HOOK");
-  if (!hook) return "Build hook pending configuration";
+  if (!hook) {
+    const result = await rpc("commercial_rebuild", {}) as { state: string };
+    return result.state === "configuration_pending" ? "Build hook pending released-branch configuration" : "Catalogue rebuild queued";
+  }
   try {
     const res = await fetch(hook, {
       method: "POST",
@@ -333,6 +337,11 @@ Deno.serve(async (req) => {
     const { data, files } = await readInput(req);
     requireValue(data && typeof data === "object", "Invalid request");
     const action = data.action;
+    if (action === "commercial") return json(await commercialOperation(data, {
+      db, user: auth.user, admin: auth.admin, mode: gatewayKeys() ? gatewayKeys()!.mode ?? "test" : null,
+      ownRequest: (id, receipt) => owned("requests", id, auth, receipt),
+      ownOrder: (id, receipt) => owned("orders", id, auth, receipt), rate,
+    }));
     if (action === "test-payment" || action === "payment") {
       const id = uuid(data.id);
       const order = await owned("orders", id, auth, data.receipt);
@@ -353,6 +362,7 @@ Deno.serve(async (req) => {
         throw new Invalid("Razorpay test mode is not configured.", 503);
       }
       await rate("test-payment:" + id, 20);
+      await rpc("commercial_payable", { p_order: id, p_mode: keys.mode ?? "test" });
       return json(await openPayment({ id, total_minor: order.total_minor, currency: order.currency }, keys, recordCapture.bind(null, keys.mode ?? "test")));
     }
     if (action === "submit") {
@@ -421,6 +431,7 @@ Deno.serve(async (req) => {
               await db.from("order_items").select("*").eq("order_id", id),
             ),
             downloads: await rpc("order_downloads", { p_id: id }),
+            commercial: await rpc("commercial_order_read", { p_id: id }),
           });
         }
         let q = db
@@ -429,15 +440,14 @@ Deno.serve(async (req) => {
           .eq("request_id", id)
           .order("id");
         if (!auth.admin) q = q.eq("internal", false);
+        const finalReady = auth.admin || await rpc("commercial_final_access", { p_id: id });
+        let fileQuery = db.from("request_files").select("id,filename,purpose,created_at").eq("request_id", id);
+        if (!finalReady) fileQuery = fileQuery.neq("purpose", "final");
         return json({
           record,
+          commercial: await rpc("commercial_request_read", { p_id: id }),
           history: checked(await q),
-          files: checked(
-            await db
-              .from("request_files")
-              .select("id,filename,purpose,created_at")
-              .eq("request_id", id),
-          ),
+          files: checked(await fileQuery),
         });
       }
       if (action === "download") {
@@ -459,11 +469,13 @@ Deno.serve(async (req) => {
         const f = checked(
           await db
             .from("request_files")
-            .select("path,filename")
+            .select("path,filename,purpose")
             .eq("id", uuid(data.file_id))
             .eq("request_id", id)
             .single(),
         );
+        if (f.purpose === "final" && !auth.admin && !await rpc("commercial_final_access", { p_id: id }))
+          throw new Invalid("Final deliverables require verified full payment and quality approval.", 403);
         return json(
           checked(
             await db.storage

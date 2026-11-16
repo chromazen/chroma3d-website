@@ -1,5 +1,13 @@
-import {submitWork} from "./backend";
-import { lazy, Suspense, useState } from "react";
+import {
+  commercial,
+  money,
+  useCommercial,
+  billingFields,
+  indiaStates,
+  type Row,
+} from "./commercial";
+import { submitWork } from "./backend";
+import { lazy, Suspense, useState, useRef } from "react";
 import {
   ArrowUpRightIcon,
   ArrowLeftIcon,
@@ -10,7 +18,9 @@ import {
 import { rupees } from "./collection";
 import type { CartLine } from "./collection";
 
-const OrderDetail = lazy(() => import("./Workspace").then(module => ({ default: module.RecordDetail })));
+const OrderDetail = lazy(() =>
+  import("./Workspace").then((module) => ({ default: module.RecordDetail })),
+);
 
 type CartProps = {
   lines: CartLine[];
@@ -101,21 +111,49 @@ export function Checkout({
   complete: () => void;
   sessionEmail?: string;
 }) {
-  const [receipt, setReceipt] = useState(false), [busy,setBusy]=useState(false),[error,setError]=useState("");
   const [order, setOrder] = useState<Awaited<ReturnType<typeof submitWork>>>();
-  const commercial=lines.some(l=>l.sample===false),mixed=commercial&&lines.some(l=>l.sample!==false);
-  const physical = lines.some((l) => l.physical);
-  if (receipt)
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [quote, setQuote] = useState<Row>();
+  const content = useCommercial(),
+    physical = lines.some((l) => l.physical);
+  const form = useRef<HTMLFormElement>(null),
+    revision = useRef(0);
+  const terms = content.policies.find((p) => p.slug === "terms");
+  const items = lines.map((l) => ({
+    variant_id: l.variantId,
+    quantity: l.quantity,
+    finish: l.detail,
+    height_mm: l.heightMm,
+  }));
+  function input() {
+    const f = new FormData(form.current!);
+    const billing = Object.fromEntries(
+      billingFields.map(([key]) => [key, f.get(key)]),
+    );
+    return {
+      name: f.get("name"),
+      email: f.get("email"),
+      billing,
+      shipping: physical
+        ? {
+            address: billing.address,
+            city: billing.city,
+            pin: billing.pin,
+            state_code: billing.state_code,
+          }
+        : null,
+      items,
+    };
+  }
+  if (order)
     return (
       <main id="main" className="page wrap narrow">
-        <h1>{order?"Order received":"Checkout preview complete."}</h1>
-        {order && <Suspense fallback={<p role="status">Loading your order…</p>}><OrderDetail target={order} /></Suspense>}
-        <p className="lead">
-          {order?<a href={sessionEmail ? "/account" : "/requests"}>{sessionEmail ? "Go to My Account" : "View your saved orders and requests"}</a>:"Your sample order reached the confirmation step. No payment was collected and no files were delivered."}
-        </p>
-        <a className="inline-link" href="/shop">
-          Back to shop
-        </a>
+        <h1>Order received</h1>
+        <Suspense fallback={<p role="status">Loading order…</p>}>
+          <OrderDetail target={order} />
+        </Suspense>
+        <a href={sessionEmail ? "/account" : "/requests"}>View your orders</a>
       </main>
     );
   if (!lines.length)
@@ -126,71 +164,160 @@ export function Checkout({
       </main>
     );
   return (
-    <main className="page wrap" id="main">
+    <main id="main" className="page wrap">
       <a className="back" href="/bag">
         <ArrowLeftIcon />
         Bag
       </a>
       <div className="page-heading">
         <h1>Checkout</h1>
-        <p>{commercial?"Development checkout records an unpaid order.":"Design preview. Use sample details to try this flow."}</p>
+        <p>Razorpay Test Mode. No real money is collected.</p>
       </div>
       <div className="checkout-grid">
         <form
+          ref={form}
           className="form-stack"
-          onSubmit={async(e) => {
-            e.preventDefault();if(busy||mixed)return;
-            if(!commercial){setReceipt(true);complete();return}
-            const f=new FormData(e.currentTarget);
-            setBusy(true);setError("");
-            try{const savedOrder=await submitWork("order",{name:f.get("name"),email:f.get("email"),shipping:physical?{address:f.get("address"),city:f.get("city"),pin:f.get("pin")}:null,
-              items:lines.map(l=>({variant_id:l.variantId,quantity:l.quantity,finish:l.detail,height_mm:l.heightMm}))});
-              setOrder(savedOrder);setReceipt(true);complete();
-            }catch(err){setError((err as Error).message)}finally{setBusy(false)}
+          onChange={() => {
+            revision.current++;
+            setQuote(undefined);
+          }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            setBusy(true);
+            setError("");
+            const current = revision.current;
+            try {
+              if (!quote) {
+                const result = await commercial("cart", { data: input() });
+                if (current === revision.current) setQuote(result);
+              } else {
+                const f = new FormData(form.current!);
+                const saved = await submitWork("order", {
+                  ...input(),
+                  terms_id: terms?.id,
+                  digital_ack: lines
+                    .filter(
+                      (l) => !l.physical && f.has("digital-" + l.variantId),
+                    )
+                    .map(
+                      (l) =>
+                        content.licences.find(
+                          (x) => x.variant_id === l.variantId,
+                        )?.licence_id,
+                    ),
+                });
+                setOrder(saved);
+                complete();
+              }
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
           }}
         >
-          <h2>{physical ? "Delivery details" : "Digital delivery"}</h2>
-          {!sessionEmail && <a className="inline-link" href="/account?returnTo=/checkout">Sign in to keep this order in My account</a>}
-          <label>
-            Name
-            <input required name="name" autoComplete="name" maxLength={100} />
-          </label>
+          <h2>{physical ? "Billing & delivery" : "Billing details"}</h2>
+          {!sessionEmail && (
+            <a className="inline-link" href="/account?returnTo=/checkout">
+              Sign in to keep this order in My Account
+            </a>
+          )}
+          <p>
+            {physical
+              ? "Use the billing address as the delivery address. Different-state billing and delivery require a reviewed quotation."
+              : "Billing details are needed to determine the applicable tax treatment. No physical delivery."}
+          </p>
+          {billingFields.map(([key, label, auto]) => (
+            <label key={key}>
+              {label}
+              {key === "state_code" ? (
+                <select name={key} required autoComplete={auto}>
+                  <option value="">Choose state / territory</option>
+                  {indiaStates.map((s) => (
+                    <option value={s.value} key={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  name={key}
+                  required={key !== "gstin"}
+                  autoComplete={auto}
+                  pattern={key === "pin" ? "[1-9][0-9]{5}" : undefined}
+                  maxLength={key === "pin" ? 6 : 300}
+                />
+              )}
+            </label>
+          ))}
           <label>
             Email
-            <input required type="email" name="email" autoComplete="email" defaultValue={sessionEmail} />
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={sessionEmail}
+            />
           </label>
-          {physical && (
-            <>
-              <label>
-                Delivery address
-                <textarea
+          <label>
+            <input type="checkbox" required name="terms" /> I accept the{" "}
+            <a href="/terms" target="_blank" rel="noopener">
+              terms
+            </a>
+            ,{" "}
+            <a href="/privacy-policy" target="_blank" rel="noopener">
+              privacy policy
+            </a>{" "}
+            and{" "}
+            <a href="/returns" target="_blank" rel="noopener">
+              returns policy
+            </a>
+            .
+          </label>
+          {lines
+            .filter((l) => !l.physical)
+            .map((l) => (
+              <label key={l.key}>
+                <input
+                  type="checkbox"
                   required
-                  name="address"
-                  autoComplete="street-address"
-                  rows={2}
-                />
+                  name={"digital-" + l.variantId}
+                />{" "}
+                I acknowledge the digital file, download and{" "}
+                <a href="/licence" target="_blank" rel="noopener">
+                  licence terms
+                </a>{" "}
+                for {l.title}.
+                {content.licences.find((x) => x.variant_id === l.variantId)
+                  ?.notes && (
+                  <small>
+                    {
+                      content.licences.find((x) => x.variant_id === l.variantId)
+                        ?.notes
+                    }
+                  </small>
+                )}
               </label>
-              <div className="form-pair">
-                <label>
-                  City
-                  <input required name="city" autoComplete="address-level2" />
-                </label>
-                <label>
-                  PIN code
-                  <input
-                    required
-                    name="pin" pattern="[0-9]{6}"
-                    inputMode="numeric"
-                    autoComplete="postal-code"
-                  />
-                </label>
-              </div>
-            </>
-          )}
-          {mixed&&<p role="alert">Remove sample items before recording a studio order.</p>}{error&&<p role="alert">{error}</p>}
-          <button className="primary" disabled={busy||mixed}>
-            {commercial?"Create order":"Complete preview order"} <ArrowUpRightIcon />
+            ))}
+          {error && <p role="alert">{error}</p>}
+          <button
+            className="primary"
+            disabled={busy || !terms || lines.some((l) => l.sample !== false)}
+          >
+            {busy
+              ? "Checking…"
+              : quote
+                ? "Create test order"
+                : "Check shipping & total"}
+            <ArrowUpRightIcon />
           </button>
+          {!terms && (
+            <p role="status">
+              Purchasing awaits approval of the commercial terms.
+            </p>
+          )}
         </form>
         <aside className="summary">
           <h2>Order summary</h2>
@@ -203,15 +330,32 @@ export function Checkout({
               <b>{rupees(l.price * l.quantity)}</b>
             </div>
           ))}
-          <div>
-            <strong>{commercial?"Order total":"Sample total"}</strong>
-            <strong>
-              {rupees(lines.reduce((s, l) => s + l.price * l.quantity, 0))}
-            </strong>
-          </div>
-          <p>
-            {commercial?"Your saved order shows the confirmed total and available payment options.":"This checkout uses sample prices. Completing it does not collect payment or place a production order."}
-          </p>
+          {quote ? (
+            <>
+              <div>
+                <span>Shipping</span>
+                <b>{money(quote.shipping_total_minor)}</b>
+              </div>
+              <div>
+                <span>GST included in total</span>
+                <b>{money(quote.tax_minor)}</b>
+              </div>
+              <div>
+                <strong>Authoritative total</strong>
+                <strong>{money(quote.total_minor)}</strong>
+              </div>
+              <p>
+                Changing any detail requires a new check. The server validates
+                the total again when the order is saved.
+              </p>
+            </>
+          ) : (
+            <p>
+              Shipping, serviceability and GST will be checked before creating
+              your order. Listed item prices alone are not a confirmed checkout
+              total.
+            </p>
+          )}
         </aside>
       </div>
     </main>

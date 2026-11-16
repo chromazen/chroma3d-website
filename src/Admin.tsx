@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { db, takeAdminEmailAction } from "./backend";
 import { recoveryKey } from "./customerSession";
 import Workspace from "./Workspace";
+import AdminOperations from "./AdminOperations";
 import StudioCatalogue from "./StudioCatalogue";
 import {
   SquaresFourIcon,
@@ -146,7 +147,7 @@ export default function Admin() {
   const [emailBusy, setEmailBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [section, setSection] = useState<"catalogue" | "queue">("catalogue");
+  const [section, setSection] = useState<"catalogue" | "queue" | "operations">("catalogue");
   useEffect(() => {
     if (!client) return;
     let live = true,
@@ -267,6 +268,7 @@ export default function Admin() {
               <TrayIcon aria-hidden />
               Work queue
             </button>
+            <button aria-current={section === "operations" ? "page" : undefined} onClick={() => setSection("operations")}>Operations</button>
           </nav>
           <button className="desk-signout" onClick={signOut}>
             <SignOutIcon aria-hidden />
@@ -280,6 +282,7 @@ export default function Admin() {
           <div hidden={section !== "queue"}>
             <Workspace admin />
           </div>
+          {section === "operations" && <AdminOperations />}
           {msg && <p role="status">{msg}</p>}
         </div>
       </main>

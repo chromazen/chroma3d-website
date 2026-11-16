@@ -1,3 +1,4 @@
+import { publicCommerce } from "./commercial";
 import { catalogState } from "./catalog";
 import { business } from "./content";
 
@@ -39,7 +40,12 @@ const corePages: Page[] = [
     service: "Design and prototyping", image: "/bracket-study.webp", imageAlt: "Design study of a ribbed mounting bracket",
   },
 ];
-export const getPages = ():Page[] => [...corePages, ...catalogState().items.map(item => ({
+export const getPages = ():Page[] => [...corePages, ...["contact","privacy-policy","terms","shipping","returns","licence"].map(slug=>({
+    path:"/"+slug,label:slug==="contact"?"Contact":slug.replaceAll("-"," "),indexable:slug==="contact"||publicCommerce().policies.some(p=>p.slug===slug),
+    title:(slug==="contact"?"Contact Chroma3D":publicCommerce().policies.find(p=>p.slug===slug)?.title||"Customer information")+" | Chroma3D",
+    description:slug==="contact"?"Contact the Chroma3D studio in Chennai about orders, printing and design projects.":"Chroma3D customer information and approved purchase terms.",
+    image:"/workshop-poster.jpg",imageAlt:"Chroma3D studio",
+  })), ...catalogState().items.map(item => ({
     path: "/shop/" + item.id, label: item.name, indexable: !item.sample,
     title: item.seoTitle || (item.name + " | Chroma3D"),
     description: item.seoDescription || item.description,

@@ -13,12 +13,12 @@ const server = await createServer({
 try {
   const { prepareCatalog, renderPage } = await server.ssrLoadModule("/src/prerender.tsx");
   const env = {...loadEnv("production", process.cwd(), "VITE_"), ...process.env};
-  const {publicPaths, sitemapUrls, snapshot} = await prepareCatalog(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  const {publicPaths, sitemapUrls, snapshot, commercialSnapshot} = await prepareCatalog(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_PUBLISHABLE_KEY);
   for (const path of [...publicPaths, "/bag", "/checkout", "/account", "/admin", "/requests", "/404"]) {
     const { head, body } = await renderPage(path);
     const html = template
       .replace(/<!--route-head-->[\s\S]*?<!--\/route-head-->/, () => head)
-      .replace('<div id="root"></div>', () => body + '<script id="catalog-data" type="application/json">'+snapshot+'</script>');
+      .replace('<div id="root"></div>', () => body + '<script id="catalog-data" type="application/json">'+snapshot+'</script><script id="commercial-data" type="application/json">'+commercialSnapshot+'</script>');
     const file = join(output, (path === "/" ? "index" : path.slice(1)) + ".html");
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);

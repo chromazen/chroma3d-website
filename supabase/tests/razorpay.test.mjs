@@ -92,6 +92,11 @@ test("customer can reconcile an already paid link after closing the gateway", as
   assert.equal(captured, true); assert.deepEqual(result, {received:true});
 });
 
+for (const status of ["cancelled", "expired"]) test(status + " links cannot settle or restart checkout", async t => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ payment_links: [{ ...link, status }] }));
+  await assert.rejects(openSandboxPayment(order, keys, noCapture), /closed/);
+});
+
 test("redelivery of the same signed event produces the same settlement identity", async t => {
   t.mock.method(globalThis, "fetch", async url => Response.json(url.endsWith("pay_Fixture") ? capturedPayment : paid));
   const calls = [];

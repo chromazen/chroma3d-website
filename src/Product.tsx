@@ -1,3 +1,4 @@
+import { useCommercial } from "./commercial";
 import { useRef, useState } from "react";
 import { ArrowUpRightIcon, CubeIcon } from "@phosphor-icons/react";
 import {useCatalog,type CatalogItem} from "./catalog";
@@ -19,6 +20,7 @@ export default function Product({
   add: (line: CartLine) => void;
   preview?: CatalogItem;
 }) {
+  const commercialContent = useCommercial();
   const {items:collection,error,loading}=useCatalog();
   const item = preview || collection.find((p) => p.id === id);
   const [preferred, setFormat] = useState<Format>(
@@ -253,8 +255,9 @@ export default function Product({
             ? item.description
             : details === "Printed format"
               ? "Physical orders need a delivery address. Final dimensions, available finishes and shipping terms require confirmation before sale."
-              : item.sample?"This sample shows the purchase path for an STL. The file list, licence and download terms must be confirmed before a digital edition goes on sale.":"Private STL files are delivered through time-limited links after verified payment. Contact the studio about licensing."}
+              : item.sample?"This sample shows the purchase path for an STL. The file list, licence and download terms must be confirmed before a digital edition goes on sale.":"Private STL files are delivered through time-limited links after verified payment. Default licence: personal use only where the product’s underlying rights have been approved."}
         </p>
+        {details === "Digital file / licence" && <p>{commercialContent.licences.find(l=>item.variants?.some(v=>v.id===l.variant_id))?.notes || "Product-specific licence approval is required before digital purchase."} <a href="/licence">Read the approved STL licence</a></p>}
       </section>
     </Container>
   );

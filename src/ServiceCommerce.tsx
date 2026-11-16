@@ -1,0 +1,358 @@
+import { useEffect, useState } from "react";
+import {
+  commercial,
+  money,
+  billingFields,
+  indiaStates,
+  type Row,
+  type Policy,
+} from "./commercial";
+import { CommercialForm, field as f, type Field } from "./CommercialForm";
+import { operation } from "./backend";
+type Target = { id: string; receipt?: string; kind: string };
+type Quote = {
+  id: string;
+  revision: number;
+  status: string;
+  valid_until: string;
+  terms: string;
+  snapshot: Row;
+  milestones: Row[];
+};
+type Data = {
+  billing: Row;
+  quotes: Quote[];
+  production: Row[];
+  final_files_released: boolean;
+};
+export default function ServiceCommerce({
+  target,
+  admin,
+  refreshVersion,
+}: {
+  target: Target;
+  admin: boolean;
+  refreshVersion: number;
+}) {
+  const [data, setData] = useState<Data>(),
+    [error, setError] = useState(""),
+    [version, setVersion] = useState(0),
+    [tax, setTax] = useState<Row[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]),
+    [links, setLinks] = useState<Record<string, string>>({}),
+    [busy, setBusy] = useState(false);
+  const [ack, setAck] = useState("");
+  const { id, receipt } = target;
+  useEffect(() => {
+    let active = true;
+    commercial<Data>("request", { id, receipt })
+      .then((v) => {
+        if (active) {
+          setData(v);
+          setError("");
+        }
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    if (admin)
+      commercial<{ tax_rules: Row[]; policies: Policy[] }>("settings")
+        .then((s) => {
+          if (active) {
+            setTax(s.tax_rules);
+            setPolicies(s.policies);
+          }
+        })
+        .catch((e) => {
+          if (active) setError(e.message);
+        });
+    return () => {
+      active = false;
+    };
+  }, [id, receipt, admin, version, refreshVersion]);
+  const refresh = () => setVersion((v) => v + 1);
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const fields: Field[] = billingFields.map(([key, label]) => ({
+    ...f(key, label),
+    options: key === "state_code" ? indiaStates : undefined,
+    required: key !== "gstin",
+  }));
+  return (
+    <section className="service-commerce">
+      <h3>Quotation & payments</h3>
+      {error && <p role="alert">{error}</p>}
+      {!data ? (
+        <p role="status">Loading commercial details…</p>
+      ) : (
+        <>
+          {!data.quotes.some((q) => q.status === "accepted") && (
+            <details open={!data.billing}>
+              <summary>Billing & delivery details for quotation</summary>
+              <CommercialForm
+                key={version}
+                title="Quotation billing"
+                fields={fields}
+                initial={data.billing || {}}
+                save={(v) =>
+                  commercial("billing", { id, receipt, billing: v }).then(
+                    refresh,
+                  )
+                }
+                submit="Save billing details"
+              >
+                <p>
+                  India only. Use the intended delivery address for physical
+                  work. Different-state billing and delivery need manual review.
+                </p>
+              </CommercialForm>
+            </details>
+          )}
+          {data.quotes
+            .sort((a, b) => b.revision - a.revision)
+            .map((q) => (
+              <article key={q.id} className="commercial-summary">
+                <h4>
+                  Quotation {q.revision} · {q.status}
+                </h4>
+                <p>
+                  Total {money(q.snapshot.total_minor)} · includes GST{" "}
+                  {money(q.snapshot.tax_minor)} · shipping{" "}
+                  {money(q.snapshot.shipping_total_minor)}
+                </p>
+                <p>Valid until {new Date(q.valid_until).toLocaleString()}</p>
+                <p className="policy-body">{q.terms}</p>
+                {!admin &&
+                  q.status === "issued" &&
+                  Date.parse(q.valid_until) > Date.now() && (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={ack === q.id}
+                          onChange={(e) => setAck(e.target.checked ? q.id : "")}
+                        />{" "}
+                        I accept this quotation and the{" "}
+                        <a href="/terms" target="_blank" rel="noopener">
+                          quoted terms
+                        </a>
+                        .
+                      </label>
+                      <button
+                        disabled={busy || ack !== q.id}
+                        onClick={() =>
+                          run(() =>
+                            commercial("accept-quote", {
+                              id,
+                              receipt,
+                              quote_id: q.id,
+                              terms_id: q.snapshot.terms_id,
+                            }),
+                          )
+                        }
+                      >
+                        Accept quotation
+                      </button>
+                    </>
+                  )}
+                {q.milestones?.map((m) => (
+                  <div key={String(m.id)}>
+                    <p>
+                      {String(m.description)} · {money(m.amount_minor)} · due{" "}
+                      {String(m.due_condition).replaceAll("_", " ")}
+                    </p>
+                    <p>
+                      Test payment: {String(m.test_status)}. Live payment:{" "}
+                      {String(m.live_status)}.
+                    </p>
+                    {!admin &&
+                      q.status === "accepted" &&
+                      m.test_status === "unpaid" && (
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            run(async () => {
+                              const order = await commercial<{ id: string }>(
+                                "service-order",
+                                { id, receipt, milestone_id: m.id },
+                              );
+                              const result = await operation<{
+                                checkoutUrl?: string;
+                                received?: boolean;
+                              }>({
+                                action: "payment",
+                                id: order.id,
+                                kind: "order",
+                                receipt,
+                              });
+                              if (result.checkoutUrl)
+                                setLinks((x) => ({
+                                  ...x,
+                                  [String(m.id)]: result.checkoutUrl!,
+                                }));
+                            })
+                          }
+                        >
+                          {links[String(m.id)]
+                            ? "Check test payment"
+                            : "Create Test Mode payment link"}
+                        </button>
+                      )}
+                    {links[String(m.id)] && (
+                      <a
+                        className="inline-link"
+                        href={links[String(m.id)]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open Razorpay test checkout ↗
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </article>
+            ))}
+          {admin && (
+            <details>
+              <summary>Issue a reviewed quotation</summary>
+              <CommercialForm
+                title="Versioned quotation"
+                fields={[
+                  f("amount_minor", "Approved service amount (₹)", "money"),
+                  {
+                    key: "tax_rule_id",
+                    label: "Approved service tax rule",
+                    options: tax
+                      .filter(
+                        (t) =>
+                          t.approved &&
+                          t.category ===
+                            (target.kind === "print" ? "printing" : "design"),
+                      )
+                      .map((t) => ({
+                        value: String(t.id),
+                        label: String(t.code),
+                      })),
+                  },
+                  f("valid_until", "Quotation expiry", "datetime-local"),
+                  f(
+                    "terms",
+                    "Agreed scope, cancellation and milestone terms",
+                    "textarea",
+                  ),
+                  f("hours", "Verified machine hours", "number"),
+                  f("material_g", "Verified material (g)", "number"),
+                  f("evidence", "Printability / estimate evidence", "textarea"),
+                  f("package_weight_g", "Packed weight (g)", "number"),
+                  f(
+                    "package_longest_mm",
+                    "Longest package dimension (mm)",
+                    "number",
+                  ),
+                  f(
+                    "delivery_required",
+                    "Physical delivery required (always for print requests)",
+                    "checkbox",
+                  ),
+                  f("shipping_reviewed", "Shipping reviewed", "checkbox"),
+                  f(
+                    "manual_shipping_quote",
+                    "Use special reviewed shipping charge",
+                    "checkbox",
+                  ),
+                  f(
+                    "shipping_amount_minor",
+                    "Special shipping amount (₹)",
+                    "money",
+                  ),
+                  f(
+                    "shipping_price_inclusive",
+                    "Special shipping includes GST",
+                    "checkbox",
+                  ),
+                  f(
+                    "shipping_evidence",
+                    "Special courier evidence",
+                    "textarea",
+                  ),
+                  f("bulk", "Bulk / negotiated milestone schedule", "checkbox"),
+                  f(
+                    "milestones_text",
+                    "Optional milestone JSON: description, amount_minor, due_condition (advance / before_delivery / agreed)",
+                    "textarea",
+                  ),
+                  f(
+                    "reviewed",
+                    "Manufacturing and commercial scope approved",
+                    "checkbox",
+                  ),
+                ]}
+                initial={{ delivery_required: true }}
+                save={(v) =>
+                  commercial("issue-quote", {
+                    id,
+                    data: {
+                      ...v,
+                      production: {
+                        hours: v.hours,
+                        material_g: v.material_g,
+                        evidence: v.evidence,
+                        package_weight_g: v.package_weight_g,
+                        package_longest_mm: v.package_longest_mm,
+                        verified: v.reviewed,
+                      },
+                      milestones: v.milestones_text
+                        ? JSON.parse(String(v.milestones_text))
+                        : undefined,
+                    },
+                  }).then(refresh)
+                }
+                submit="Issue quotation"
+              >
+                <p>
+                  Print requests: full payment. Studio projects: 50% advance,
+                  50% before final delivery. Bulk exceptions must total the
+                  approved tax-inclusive quotation.
+                </p>
+                <p>
+                  {policies.length
+                    ? "Policy versions are managed under Operations → Policies."
+                    : "Approve customer terms before issuing a quotation."}
+                </p>
+              </CommercialForm>
+            </details>
+          )}
+          {data.production.map((j) => (
+            <p key={String(j.id)}>
+              {String(j.mode) === "test" ? "Simulation" : "Production"}:{" "}
+              {String(j.status).replaceAll("_", " ")} · QC {String(j.qc_status)}
+              {!!j.fulfilment && (
+                <>
+                  {" "}
+                  · {String((j.fulfilment as Row).courier)} · tracking{" "}
+                  {String((j.fulfilment as Row).tracking)}
+                </>
+              )}
+            </p>
+          ))}
+          <p>
+            {data.final_files_released
+              ? "Final private deliverables are available after verified payment and quality control."
+              : "Final private deliverables stay protected until verified live milestones and quality control are complete. Test payments do not release them."}
+          </p>
+          <button onClick={refresh}>Refresh quotation / payment status</button>
+        </>
+      )}
+    </section>
+  );
+}

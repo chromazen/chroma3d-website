@@ -9,6 +9,7 @@ export type Notification = {
   payload: {
     name: string; kind: string; status: string; payment_status?: string; title?: string;
     amount_minor?: number; refunded_minor?: number; currency?: string; customer_account: boolean;
+    courier?: string; tracking?: string; enquiry_name?: string; enquiry_email?: string; enquiry_message?: string;
     items?: { name: string; quantity: number; format: string }[];
   };
 };
@@ -30,12 +31,23 @@ const titles: Record<string, string> = {
   "payment.refunded": "Refund processed",
   "payment.test_refunded": "Test refund recorded",
   "payment.review_required": "Payment needs studio review",
+  "print.quotation_issued": "Print quotation ready for review",
+  "studio.quotation_issued": "Project quotation ready for review",
+  "print.quotation_accepted": "Print quotation accepted",
+  "studio.quotation_accepted": "Project quotation accepted",
+  "production.changed": "Manufacturing update",
+  "dispatch.sent": "Your order has been dispatched",
+  "dispatch.delivered": "Delivery recorded",
+  "contact.received": "New website enquiry",
 };
 const stages: Record<string, string> = {
   submitted: "received", review: "under review", discussion: "ready for discussion",
   revision: "being revised", awaiting_approval: "ready for your approval", approved: "approved",
   manufacturing: "in manufacturing", shipped: "marked shipped", completed: "completed",
   quoted: "ready for quotation review", accepted: "accepted", rejected: "closed", cancelled: "cancelled", expired: "expired",
+  awaiting_payment: "awaiting payment", paid: "paid", queued: "queued", printing: "printing", post_processing: "in post-processing",
+  quality_check: "in quality control", ready_dispatch: "ready for dispatch", dispatched: "dispatched", delivered: "delivered",
+  delayed: "delayed", failed: "requires rework review", rework: "in rework",
 };
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const money = (minor: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(minor / 100);
@@ -77,6 +89,10 @@ export function renderNotification(row: Notification, forceTest: boolean) {
     ...(data.amount_minor != null ? ["Amount " + money(data.amount_minor)] : []),
     ...(data.refunded_minor ? ["Refunded " + money(data.refunded_minor)] : []),
     ...(data.items ?? []).map(item => item.name + " × " + item.quantity + (item.format === "stl" ? " · digital STL" : " · printed")),
+    ...(data.courier ? ["Courier " + data.courier, "Tracking " + (data.tracking ?? "")] : []),
+    ...(row.event === "contact.received" ? ["From " + data.enquiry_name + " <" + data.enquiry_email + ">", data.enquiry_message ?? ""] : []),
+    ...(!test && row.event === "payment.received" && data.items?.some(item => item.format === "stl") ?
+      ["Your verified digital purchase is available in My Account → Orders → Downloads. Download links expire shortly. No private files are attached to this email."] : []),
     "", data.customer_account ? "Open My Account to review your order or project." :
       "Open Your requests in the browser where you submitted this request. Keep your saved receipt private.",
   ];

@@ -1,3 +1,6 @@
+import ServiceCommerce from "./ServiceCommerce";
+import { commercial, money, type Row } from "./commercial";
+import FinancialDocument from "./FinancialDocument";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftIcon,
@@ -55,11 +58,13 @@ type Detail = {
     material_cost_minor?: number;
     valid_until?: string;
     shipping?: Record<string, string>;
+    commercial_snapshot?: Row;
   };
   history?: History[];
   files?: { id: string; filename: string; purpose: string }[];
   items?: { product_name: string; quantity: number; unit_minor: number }[];
   downloads?: { id: string; filename: string }[];
+  commercial?: { documents: Row[]; production: Row[] };
 };
 const stages: Record<string, string[]> = {
   submitted: ["review"],
@@ -86,14 +91,13 @@ export function RecordDetail({
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
   const [note, setNote] = useState(""),
-    [amount, setAmount] = useState(""),
-    [until, setUntil] = useState(""),
     [internal, setInternal] = useState(false),
     [file, setFile] = useState<File>(),
     [purpose, setPurpose] = useState("revision"),
     [revision, setRevision] = useState("");
   const [link, setLink] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState("");
+  const [financialDocument, setFinancialDocument] = useState<Row>();
   const { id, kind, receipt } = target;
   useEffect(() => {
     let active = true;
@@ -142,7 +146,7 @@ export function RecordDetail({
     quoted: ["accepted", "rejected"],
     awaiting_approval: ["approved", "revision", "rejected"],
   };
-  const actions =
+  const legacyActions =
     kind === "order"
       ? admin
         ? r.payment_status === "verified"
@@ -160,6 +164,7 @@ export function RecordDetail({
           ? ["quoted", "rejected"]
           : stages[r.status] || []
         : customerNext[r.status] || [];
+  const actions = legacyActions.filter(s => !["quoted","accepted","manufacturing","processing","shipped","completed"].includes(s));
   const currentRevision = [...history]
     .reverse()
     .find(
@@ -173,8 +178,8 @@ export function RecordDetail({
         status,
         note,
         internal: status === "note" && internal,
-        amount_minor: amount ? Math.round(Number(amount) * 100) : null,
-        valid_until: until ? new Date(until).toISOString() : null,
+        amount_minor: null,
+        valid_until: null,
         file_id: status === "awaiting_approval" ? revision : currentRevision,
       });
       setNote("");
@@ -206,6 +211,11 @@ export function RecordDetail({
             <strong>{fmt(k)}</strong> {String(v)}
           </p>
         ))}
+      {kind !== "order" && <ServiceCommerce target={target} admin={admin} refreshVersion={version + refreshVersion} />}
+      {r.commercial_snapshot && <p>Shipping {money(r.commercial_snapshot.shipping_total_minor)} · GST {money(r.commercial_snapshot.tax_minor)} included in the saved total.</p>}
+      {kind === "order" && detail.commercial?.production.map((j,i)=><p key={i}>{j.mode === "test" ? "Test simulation" : "Manufacturing"}: {String(j.status).replaceAll("_"," ")}{!!j.tracking && <> · Courier {String(j.courier)} · Tracking {String(j.tracking)}</>}</p>)}
+      {kind === "order" && detail.commercial?.documents.map(d=><button key={String(d.id)} onClick={()=>run(async()=>{setFinancialDocument(await commercial("document",{order_id:id,receipt,document_id:d.id}));})}>{String(d.number)} · {String(d.kind).replaceAll("_"," ")} ({String(d.mode)})</button>)}
+      {financialDocument && <FinancialDocument document={financialDocument}/>}
       {detail.items?.map((i, n) => (
         <p key={n}>
           {i.product_name} × {i.quantity} · ₹{(i.unit_minor * i.quantity) / 100}
@@ -213,7 +223,7 @@ export function RecordDetail({
       ))}
       {r.total_minor != null && (
         <p>
-          Order total ₹{r.total_minor / 100} · {r.payment_status}
+          Order total {money(r.total_minor)} · {r.test_payment_received ? "Paid (Test Mode)" : r.payment_status}
         </p>
       )}
       {r.test_payment_received && r.payment_status === "unpaid" && (
@@ -359,28 +369,6 @@ export function RecordDetail({
           >
             Save comment
           </button>
-        </>
-      )}
-      {admin && kind === "print" && r.status === "review" && (
-        <>
-          <label>
-            Quoted amount in INR
-            <input
-              type="number"
-              min=".01"
-              step=".01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <label>
-            Valid until
-            <input
-              type="datetime-local"
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-            />
-          </label>
         </>
       )}
       {admin && kind === "studio" && (
