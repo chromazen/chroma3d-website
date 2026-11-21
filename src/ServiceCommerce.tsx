@@ -17,6 +17,7 @@ type Quote = {
   valid_until: string;
   terms: string;
   snapshot: Row;
+  production: Row;
   milestones: Row[];
 };
 type Data = {
@@ -29,10 +30,12 @@ export default function ServiceCommerce({
   target,
   admin,
   refreshVersion,
+  specification = {},
 }: {
   target: Target;
   admin: boolean;
   refreshVersion: number;
+  specification?: Row;
 }) {
   const [data, setData] = useState<Data>(),
     [error, setError] = useState(""),
@@ -43,6 +46,15 @@ export default function ServiceCommerce({
     [busy, setBusy] = useState(false);
   const [ack, setAck] = useState("");
   const { id, receipt } = target;
+  const material = String(specification.material || "").trim().toUpperCase();
+  function production(v: Row) {
+    return {
+      hours: v.hours, material_g: v.material_g, evidence: v.evidence,
+      package_weight_g: v.package_weight_g, package_longest_mm: v.package_longest_mm,
+      verified: v.reviewed, plate_count: v.plate_count, mass_includes_waste: v.mass_includes_waste,
+      ...(target.kind === "print" ? { material, quantity: v.quantity, estimate_basis: "whole_job" } : {}),
+    };
+  }
   useEffect(() => {
     let active = true;
     commercial<Data>("request", { id, receipt })
@@ -132,6 +144,7 @@ export default function ServiceCommerce({
                 </p>
                 <p>Valid until {new Date(q.valid_until).toLocaleString()}</p>
                 <p className="policy-body">{q.terms}</p>
+                {target.kind === "print" && q.production.quantity != null && <p>Quoted quantity: {String(q.production.quantity)} · Material: {String(q.production.material)} · Manufacturing estimate covers the whole job.</p>}
                 {!admin &&
                   q.status === "issued" &&
                   Date.parse(q.valid_until) > Date.now() && (
@@ -229,7 +242,8 @@ export default function ServiceCommerce({
                 title="Versioned quotation"
                 fields={[
                   ...(target.kind === "print" ? [
-                    f("plate_count", "Total plates for this unit (sequential occupancy)", "number"),
+                    f("quantity", "Reviewed quantity (must match the request)", "number"),
+                    f("plate_count", "Total plates for the entire quantity (sequential occupancy)", "number"),
                     f("mass_includes_waste", "Sliced grams already include supports / purge / waste", "checkbox"),
                     f("repair_minor", "Separately approved repair / setup allocation (₹)", "money"),
                     f("manual_pretax_minor", "Optional approved pre-tax override (₹)", "money"),
@@ -257,8 +271,8 @@ export default function ServiceCommerce({
                     "Agreed scope, cancellation and milestone terms",
                     "textarea",
                   ),
-                  f("hours", "Verified machine hours", "number"),
-                  f("material_g", "Verified material (g)", "number"),
+                  f("hours", "Verified machine hours for the whole job", "number"),
+                  f("material_g", "Verified material for the whole job (g)", "number"),
                   f("evidence", "Printability / estimate evidence", "textarea"),
                   f("package_weight_g", "Packed weight (g)", "number"),
                   f(
@@ -304,10 +318,10 @@ export default function ServiceCommerce({
                     "checkbox",
                   ),
                 ]}
-                initial={{ delivery_required: true, plate_count: 1, mass_includes_waste: true }}
+                initial={{ delivery_required: true, plate_count: 1, mass_includes_waste: true, quantity: specification.quantity }}
                 preview={target.kind === "print" ? async v => {
-                  const result = await commercial("cost-preview", { data: { category: "customer_print", material_g: v.material_g, machine_hours: v.hours,
-                    plate_count: v.plate_count, mass_includes_waste: v.mass_includes_waste, repair_minor: v.repair_minor, estimate_verified: v.reviewed } });
+                  const result = await commercial("cost-preview", { data: { category: "customer_print", request_id: id,
+                    production: production(v), repair_minor: v.repair_minor } });
                   return `Engineering cost ${money(result.allocated_cost_minor)} · recommended pre-tax price ${money(result.target_pretax_minor)} · markup ${(Number(result.effective_markup_bps)/100).toFixed(2)}% · gross margin ${(Number(result.gross_margin_bps)/100).toFixed(2)}%. ${result.provisional ? "Provisional: review slicing before issuing." : "Based on the reviewed manufacturing estimate."}`;
                 } : undefined}
                 save={(v) =>
@@ -315,16 +329,7 @@ export default function ServiceCommerce({
                     id,
                     data: {
                       ...v,
-                      production: {
-                        hours: v.hours,
-                        material_g: v.material_g,
-                        evidence: v.evidence,
-                        package_weight_g: v.package_weight_g,
-                        package_longest_mm: v.package_longest_mm,
-                        verified: v.reviewed,
-                        plate_count: v.plate_count,
-                        mass_includes_waste: v.mass_includes_waste,
-                      },
+                      production: production(v),
                       milestones: v.milestones_text
                         ? JSON.parse(String(v.milestones_text))
                         : undefined,
@@ -333,6 +338,7 @@ export default function ServiceCommerce({
                 }
                 submit="Issue quotation"
               >
+                {target.kind === "print" && <p>Requested material: <strong>{material || "Not specified"}</strong> · Quantity: <strong>{String(specification.quantity ?? "Not specified")}</strong>. Grams, hours and plates must cover the entire quantity, including supports and plate overhead. Preparation is per plate; post-processing, finishing, packaging and allocated unit costs scale with quantity. Repair/setup is allocated once per job. An approved material rate is required.</p>}
                 <p>
                   Print requests: full payment. Studio projects: 50% advance,
                   50% before final delivery. Bulk exceptions must total the

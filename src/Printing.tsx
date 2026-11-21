@@ -3,17 +3,12 @@ import { ArrowUpRightIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import {connected} from "./catalog";
 import SubmitRequest from "./SubmitRequest";
 import { business } from "./content";
-import { printMaterials, rupees, navigate } from "./collection";
-import type { CartLine } from "./collection";
+import { printMaterials } from "./collection";
 import type { Inspection } from "./printModel";
 
 const FileViewer = lazy(() => import("./FileViewer"));
 
-export default function Printing({
-  add,
-}: {
-  add: (line: CartLine) => void;
-}) {
+export default function Printing() {
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<Inspection>({
     valid: false,
@@ -31,7 +26,6 @@ export default function Printing({
   const choice = printMaterials[material];
   const other = choice.name === "Other material";
   const selected = other ? custom.trim() : choice.name;
-  const quoteOnly = other || report.beyondMax === true;
   const ready =
     !!file &&
     report.valid &&
@@ -59,20 +53,6 @@ export default function Printing({
     }
     setReport({ valid: false, message: "Reading geometry…" });
     setFile(next);
-  }
-
-  function addPrint() {
-    if (!file || !ready || quoteOnly || !review) return;
-    add({
-      key: "print-" + crypto.randomUUID(),
-      title: file.name,
-      detail: [selected, colour, finish].join(" · "),
-      price: choice.price,
-      quantity: qty,
-      physical: true,
-      file,
-    });
-    navigate("/bag");
   }
 
   return (
@@ -242,21 +222,18 @@ export default function Printing({
                   {selected} · {colour} · {finish} · Qty {qty}
                 </strong>
                 <span>
-                  {connected
-                    ? "The studio will review the model and material before quoting."
-                    : quoteOnly
-                    ? "The studio will review your requirements for a quotation."
-                    : "Illustrative subtotal " +
-                      rupees(choice.price * qty) +
-                      ". Production pricing requires review and slicing."}
+                  The studio will review your material, quantity and sliced
+                  manufacturing estimates before issuing a quotation. No payment
+                  is collected at this step.
                 </span>
               </div>
             )}
             {connected&&review&&ready&&file&&<SubmitRequest key={file.name+"-"+file.lastModified} kind="print" title={file.name} files={[file]} specification={{material:selected,colour,finish,quantity:qty,inspected_bounds:report.dimensions}}/>}
+            {review && !connected && <p role="status">Online requests are currently unavailable. Contact the studio to discuss your specification.</p>}
             <div className="review-actions">
               <a
                 className="secondary"
-                href={`https://api.whatsapp.com/send/?phone=${business.whatsapp}&text&type=phone_number&app_absent=0`}
+                href={`https://wa.me/${business.whatsapp}?text=${encodeURIComponent(["Bulk print enquiry", file?.name, `Material: ${selected || "To discuss"}`, `Colour: ${colour}`, `Finish: ${finish}`, `Quantity: ${qty}`, report.dimensions && `Inspected bounds: ${report.dimensions}`, "I will attach the design file separately."].filter(Boolean).join("\n"))}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -270,17 +247,7 @@ export default function Printing({
                 >
                   Continue to review <ArrowUpRightIcon />
                 </button>
-              ) : (
-                !quoteOnly && (
-                  <button
-                    className="primary"
-                    disabled={!ready}
-                    onClick={addPrint}
-                  >
-                    Add sample print to bag <ArrowUpRightIcon />
-                  </button>
-                )
-              )}
+              ) : null}
             </div>
           </div>
         </section>

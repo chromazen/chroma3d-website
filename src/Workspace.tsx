@@ -11,7 +11,8 @@ import {
   PencilRulerIcon,
   TrayIcon,
 } from "@phosphor-icons/react";
-import { db, operation, receipts, type Receipt } from "./backend";
+import { db, operation, receipts, remember, type Receipt } from "./backend";
+import { downloadReceipt, parseReceipt } from "./requestReceipt";
 type Kind = Receipt["kind"];
 type Target = { id: string; kind: Kind; receipt?: string };
 type QueueEntry = Target & {
@@ -211,7 +212,7 @@ export function RecordDetail({
             <strong>{fmt(k)}</strong> {String(v)}
           </p>
         ))}
-      {kind !== "order" && <ServiceCommerce target={target} admin={admin} refreshVersion={version + refreshVersion} />}
+      {kind !== "order" && <ServiceCommerce target={target} specification={r.specification} admin={admin} refreshVersion={version + refreshVersion} />}
       {r.commercial_snapshot && <p>Shipping {money(r.commercial_snapshot.shipping_total_minor)} · GST {money(r.commercial_snapshot.tax_minor)} included in the saved total.</p>}
       {kind === "order" && detail.commercial?.production.map((j,i)=><p key={i}>{j.mode === "test" ? "Test simulation" : "Manufacturing"}: {String(j.status).replaceAll("_"," ")}{!!j.tracking && <> · Courier {String(j.courier)} · Tracking {String(j.tracking)}</>}</p>)}
       {kind === "order" && detail.commercial?.documents.map(d=><button key={String(d.id)} onClick={()=>run(async()=>{setFinancialDocument(await commercial("document",{order_id:id,receipt,document_id:d.id}));})}>{String(d.number)} · {String(d.kind).replaceAll("_"," ")} ({String(d.mode)})</button>)}
@@ -490,6 +491,10 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
             (a, b) => Date.parse(b.created_at!) - Date.parse(a.created_at!),
           );
         setList(found);
+        if (!admin) {
+          const requested = new URLSearchParams(location.search).get("request");
+          if (requested) setTarget(found.find(item => item.id === requested));
+        }
         setLoaded(true);
         setListError("");
       }
@@ -665,14 +670,33 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
   return (
     <section className="form-stack">
       <h2>Your orders and requests</h2>
+      <label>
+        Reopen a guest request
+        <input type="file" accept=".json,application/json" onChange={async e => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          try {
+            if (file.size > 2048) throw new Error("Choose a Chroma3D receipt file up to 2 KB.");
+            const receipt = parseReceipt(await file.text());
+            // A receipt is a private bearer credential. Verify it before remembering it.
+            await operation({ action: "read", ...receipt });
+            remember(receipt);
+            history.replaceState(null, "", `/requests?request=${encodeURIComponent(receipt.id)}`);
+            setVersion(v => v + 1);
+            setError("");
+          } catch (err) { setError((err as Error).message); }
+        }} />
+      </label>
+      <p className="fine">Guest receipts grant access to a specific request. Keep the downloaded file private; it is not an STL or a payment receipt.</p>
+      {error && <p role="alert">{error}</p>}
       {listError && <p role="alert">{listError}</p>}
       <button onClick={() => setVersion((v) => v + 1)}>Refresh list</button>
       {!list.length && <p>No records available in this session.</p>}
-      {list.map((t) => (
-        <button className="secondary" key={t.id} onClick={() => setTarget(t)}>
-          {fmt(t.kind)} · {t.id}
-        </button>
-      ))}
+      {list.map((t) => <div key={t.id} className="actions">
+        <button className="secondary" onClick={() => setTarget(t)}>{fmt(t.kind)} · {t.id}</button>
+        {t.receipt && <button className="inline-link" onClick={() => downloadReceipt(t as Receipt)}>Save private receipt</button>}
+      </div>)}
       {target && (
         <RecordDetail
           key={target.id + "-" + version}

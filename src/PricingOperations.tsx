@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CommercialForm, field as f, type Field } from "./CommercialForm";
 import { commercial, money, type Row } from "./commercial";
 
-type Settings = { costs: Row; products: Row[]; profiles: (Row & { anchors: Row[] })[] };
+type Settings = { costs: Row; products: Row[]; profiles: (Row & { anchors: Row[] })[]; material_rates?: Row[] };
 const reason = f("reason", "Approval / change reason (at least 10 characters)");
 const choice = (key: string, label: string, values: [string, string][]): Field => ({ key, label, options: values.map(([value,label]) => ({ value, label })) });
 
@@ -43,6 +43,18 @@ export default function PricingOperations() {
     }, null, 2));
   }
   return <>
+    <section aria-label="Printing material rates">
+      <h3>Customer-print material rates</h3>
+      <p>PLA remains ₹1,000/kg. Other materials require an owner-reviewed cost and approval before a quotation can be issued. These are material costs, not selling prices.</p>
+      {settings.material_rates ? <>
+        {settings.material_rates.map(rate => <p key={String(rate.material)}>{String(rate.material)} · {money(rate.cost_minor_per_kg)}/kg · {rate.approved ? "Approved" : "Awaiting approval"} · revision {String(rate.revision)}</p>)}
+        <CommercialForm key={`material-${version}`} title="Review a material rate" submit="Save material rate" save={v => configure("material_rate", v)} fields={[
+          { ...f("material", "Material name (for example PETG or ABS)"), required: true },
+          { ...f("cost_minor_per_kg", "Verified material cost / kg (₹)", "money"), required: true },
+          f("approved", "Approve this material rate for quotations", "checkbox"), reason,
+        ]} />
+      </> : <p role="status">Material-rate controls await the local database migration. No new rates have been approved.</p>}
+    </section>
     <p>Original sculptures use 80–100% markup on fully allocated pre-tax cost; default 100%. At 100% markup, gross margin is 50% before tax. This is a planning target, not guaranteed net profit. Existing edition prices change only with explicit reference-price approval.</p>
     <CommercialForm key={`cost-${version}`} title="Manufacturing cost assumptions" initial={settings.costs} save={v => configure("costs", v)} fields={[
       f("equipment_basis_minor", "Printer + plate basis incl. GST (₹)", "money"), f("productive_life_hours", "Productive life assumption (hours)", "number"),

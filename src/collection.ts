@@ -75,16 +75,14 @@ export const rupees = (amount: number) =>
     maximumFractionDigits: 2,
   }).format(amount);
 export const printMaterials = [
-  { name: "PLA", price: 350, note: "For form studies and display pieces." },
-  { name: "PETG", price: 450, note: "For practical parts and housings." },
+  { name: "PLA", note: "For form studies and display pieces." },
+  { name: "PETG", note: "For practical parts and housings." },
   {
     name: "ABS",
-    price: 550,
     note: "Discuss temperature exposure and intended use.",
   },
   {
     name: "Other material",
-    price: 0,
     note: "Tell the studio which filament you need. Availability is reviewed with your quote.",
   },
 ];

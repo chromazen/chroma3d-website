@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { useMotionValue } from "motion/react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRightIcon,
   PencilSimpleIcon,
@@ -9,8 +8,6 @@ import {
 } from "@phosphor-icons/react";
 import {connected} from "./catalog";
 import SubmitRequest from "./SubmitRequest";
-import { business } from "./content";
-const ModelStage = lazy(() => import("./components/ModelStage"));
 
 const stages = [
   {
@@ -63,13 +60,7 @@ export function useStudioProject() {
       reference: string;
     } | null>(null),
     [files, setFiles] = useState<File[]>([]),
-    [phase, setPhase] = useState<
-      "brief" | "received" | "design" | "approved" | "delivery"
-    >("brief"),
-    [note, setNote] = useState(""),
-    [revision, setRevision] = useState(""),
-    [editing, setEditing] = useState(false),
-    [delivery, setDelivery] = useState("");
+    [phase, setPhase] = useState<"brief" | "review">("brief");
   return {
     files,
     setFiles,
@@ -77,14 +68,6 @@ export function useStudioProject() {
     setBrief,
     phase,
     setPhase,
-    note,
-    setNote,
-    revision,
-    setRevision,
-    editing,
-    setEditing,
-    delivery,
-    setDelivery,
   };
 }
 export default function Studio({
@@ -99,16 +82,7 @@ export default function Studio({
     setBrief,
     phase,
     setPhase,
-    note,
-    setNote,
-    revision,
-    setRevision,
-    editing,
-    setEditing,
-    delivery,
-    setDelivery,
   } = project;
-  const progress = useMotionValue(0);
   const [fileError, setFileError] = useState("");
   return (
     <main className="wrap project-page" id="main">
@@ -145,20 +119,14 @@ export default function Studio({
       <div className="project-layout">
         <aside className="process-card">
           <p className="kicker">Studio process</p>
-          <h2>From first sketch to finished part.</h2>
+          <h2>From first sketch to finished project.</h2>
           <ol>
             {stages.map(({ title, text, Icon }, i) => (
               <li
                 key={title}
                 aria-current={
                   i ===
-                  (phase === "brief"
-                    ? 0
-                    : phase === "received"
-                      ? 1
-                      : phase === "design"
-                        ? 2
-                        : 3)
+                  0
                     ? "step"
                     : undefined
                 }
@@ -187,14 +155,14 @@ export default function Studio({
                   requirements: String(f.get("requirements")),
                   reference: String(f.get("reference")),
                 });
-                setPhase("received");
+                setPhase("review");
               }}
             >
               <div>
                 <p className="kicker">Project intake</p>
                 <h2>Tell us what you’re imagining.</h2>
                 <p className="fine">
-                  {connected?"Prepare your brief, then choose whether to send it to the development studio.":"Local preview. Use sample details to try a brief and design review."}
+                  Prepare your brief, review the details, then submit it to the studio. No chargeable work begins before an agreed quotation.
                 </p>
               </div>
               <label>
@@ -295,7 +263,7 @@ export default function Studio({
               <div className="form-pair">
                 <label>
                   Your name
-                  <input required name="name" defaultValue={brief?.name} />
+                  <input required name="name" maxLength={100} autoComplete="name" defaultValue={brief?.name} />
                 </label>
                 <label>
                   Contact email
@@ -303,28 +271,21 @@ export default function Studio({
                     required
                     type="email"
                     name="email"
+                    maxLength={254}
+                    autoComplete="email"
                     defaultValue={brief?.email}
                   />
                 </label>
               </div>
               <button className="primary">
-                Preview project brief <ArrowUpRightIcon />
+                Review project brief <ArrowUpRightIcon />
               </button>
             </form>
           ) : (
             <>
-              <p className="breadcrumb">Sample project workspace</p>
-              <h2>
-                {phase === "received"
-                  ? "Brief prepared"
-                  : phase === "design"
-                    ? "Design review"
-                    : phase === "approved"
-                      ? "Design approval"
-                      : "Delivery details prepared"}
-              </h2>
+              <p className="breadcrumb">Review before submitting</p>
+              <h2>Your project brief</h2>
               <blockquote>{brief?.idea}</blockquote>
-              {connected && brief && phase==="received" && <SubmitRequest kind="studio" title={brief.idea.slice(0,160)} specification={{idea:brief.idea,requirements:brief.requirements,reference:brief.reference}} contact={{name:brief.name,email:brief.email}} files={files}/>}
               <p className="fine">
                 {brief?.name} · {brief?.email}
               </p>
@@ -345,169 +306,9 @@ export default function Studio({
                   ))}
                 </section>
               )}
-              {phase === "received" && (
-                <>
-                  <p>
-                    This brief is saved for this session. Try the sample review
-                    below, or open a draft in WhatsApp to discuss your idea with
-                    the studio. Attach any reference files there before sending.
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() => setPhase("design")}
-                  >
-                    Explore a sample design review <ArrowUpRightIcon />
-                  </button>
-                  <button
-                    className="inline-link"
-                    onClick={() => setPhase("brief")}
-                  >
-                    Edit brief
-                  </button>
-                  <a
-                    className="inline-link contact-draft"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={
-                      "https://wa.me/" +
-                      business.whatsapp +
-                      "?text=" +
-                      encodeURIComponent(
-                        [
-                          "Project enquiry",
-                          brief?.name,
-                          brief?.idea,
-                          brief?.requirements,
-                          brief?.reference,
-                        ]
-                          .filter(Boolean)
-                          .join("\n"),
-                      )
-                    }
-                  >
-                    Review brief in WhatsApp <ArrowUpRightIcon />
-                  </a>
-                </>
-              )}
-              {phase === "design" && (
-                <>
-                  <p>
-                    The gear assembly below is a sample proposal for trying the
-                    review controls.
-                  </p>
-                  <div className="proposal-view">
-                    <Suspense fallback={<p>Opening study…</p>}>
-                      <ModelStage progress={progress} />
-                    </Suspense>
-                  </div>
-                  {revision && (
-                    <p className="revision">
-                      <b>Requested change</b>
-                      <br />
-                      {revision}
-                    </p>
-                  )}
-                  {editing ? (
-                    <form
-                      className="form-stack"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        setRevision(note);
-                        setEditing(false);
-                      }}
-                    >
-                      <label>
-                        What should change?
-                        <textarea
-                          required
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                        />
-                      </label>
-                      <button className="secondary">Save revision note</button>
-                    </form>
-                  ) : (
-                    <div className="actions">
-                      <button
-                        className="primary"
-                        onClick={() => setPhase("approved")}
-                      >
-                        Approve sample design
-                      </button>
-                      <button
-                        className="inline-link"
-                        onClick={() => setEditing(true)}
-                      >
-                        Request a revision
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-              {phase === "approved" && (
-                <form
-                  className="form-stack"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setDelivery(
-                      String(new FormData(e.currentTarget).get("address")),
-                    );
-                    setPhase("delivery");
-                  }}
-                >
-                  <p>
-                    Sample design approved. In a live project, the studio would
-                    confirm the specification, quotation and dispatch plan with
-                    you.
-                  </p>
-                  <label>
-                    Sample delivery address
-                    <textarea
-                      required
-                      rows={2}
-                      name="address"
-                      maxLength={600}
-                    />
-                  </label>
-                  <button className="primary">
-                    Preview delivery handoff <ArrowUpRightIcon />
-                  </button>
-                </form>
-              )}
-              {phase === "delivery" && (
-                <>
-                  <p>
-                    <strong>Delivery handoff</strong>
-                    <br />
-                    {brief?.name}
-                    <br />
-                    {delivery}
-                  </p>
-                  <p>
-                    You’ve reached the end of the project preview. Production
-                    and shipping require confirmation from the studio.
-                  </p>
-                  <a className="inline-link" href="/">
-                    Return to the studio
-                  </a>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => {
-                      setBrief(null);
-                      setFiles([]);
-                      setFileError("");
-                      setPhase("brief");
-                      setEditing(false);
-                      setNote("");
-                      setRevision("");
-                      setDelivery("");
-                    }}
-                  >
-                    Start a new sample brief
-                  </button>
-                </>
-              )}
+              <p className="fine">Your brief has not been submitted yet. After submission, use your request workspace for the studio’s response, quotation, design reviews and payment milestones.</p>
+              {connected && brief ? <SubmitRequest kind="studio" title={brief.idea.slice(0,160)} specification={{idea:brief.idea,requirements:brief.requirements,reference:brief.reference}} contact={{name:brief.name,email:brief.email}} files={files} onSubmitted={() => { setBrief(null); setFiles([]); setPhase("brief"); }} /> : <p role="status">Online requests are currently unavailable. Please contact the studio.</p>}
+              <button className="inline-link" onClick={() => setPhase("brief")}>Edit brief</button>
             </>
           )}
         </section>

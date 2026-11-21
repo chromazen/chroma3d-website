@@ -223,7 +223,7 @@ export default function App({ initialPath = "/" }: { initialPath?: string }) {
       ) : path.startsWith("/shop/") ? (
         <Product key={url} id={path.slice(6)} digital={new URLSearchParams(url.split("?")[1]).get("format") === "stl"} add={add} />
       ) : path === "/print" ? (
-        <Printing add={add} />
+        <Printing />
       ) : path === "/studio" ? (
         <Studio project={project} />
       ) : path === "/contact" || policyPaths.includes(path.slice(1)) ? (

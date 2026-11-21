@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { submitWork } from "./backend";
+import { navigate } from "./collection";
 type Props = {
   kind: "print" | "studio";
   title: string;
   specification: Record<string, unknown>;
   files: File[];
   contact?: { name: string; email: string };
+  onSubmitted?: () => void;
 };
 export default function SubmitRequest({
   kind,
@@ -13,20 +15,11 @@ export default function SubmitRequest({
   specification,
   files,
   contact,
+  onSubmitted,
 }: Props) {
   const [busy, setBusy] = useState(false),
     [progress, setProgress] = useState(0),
-    [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
-  if (saved)
-    return (
-      <p role="status">
-        Received by the development studio.{" "}
-        <a className="inline-link" href="/requests">
-          View your request
-        </a>
-      </p>
-    );
+    [error, setError] = useState("");
   return (
     <form
       className="form-stack"
@@ -38,7 +31,7 @@ export default function SubmitRequest({
         setError("");
         setProgress(0);
         try {
-          await submitWork(
+          const result = await submitWork(
             kind,
             {
               title,
@@ -62,7 +55,8 @@ export default function SubmitRequest({
             files,
             setProgress,
           );
-          setSaved(true);
+          onSubmitted?.();
+          navigate(`/requests?request=${encodeURIComponent(result.id)}`);
         } catch (err) {
           setError((err as Error).message);
         } finally {
@@ -124,7 +118,9 @@ export default function SubmitRequest({
       )}
       <p className="fine">
         Submitting shares your contact details and selected files privately with
-        the development studio. Keep this browser tab to access your request.
+        Chroma3D. Signed-in requests appear in My Account. As a guest, save the
+        private receipt on the next screen to reopen your request later or on
+        another device. Manufacturing and payments require an approved quotation.
       </p>
       <button disabled={busy} className="primary">
         {busy

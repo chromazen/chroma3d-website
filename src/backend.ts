@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { backendUrl, publishableKey } from "./catalog";
+import type { Receipt } from "./requestReceipt";
+export type { Receipt } from "./requestReceipt";
 
 // Auth consumes the URL fragment before the lazy account screens mount.
 // Retain only the purpose of the link. Supabase verifies the session itself.
@@ -35,11 +37,6 @@ export const db =
   backendUrl && publishableKey
     ? createClient(backendUrl, publishableKey)
     : null;
-export type Receipt = {
-  id: string;
-  receipt: string;
-  kind: "order" | "studio" | "print";
-};
 function makeReceipt(kind: Receipt["kind"]): Receipt {
   return {
     id: crypto.randomUUID(),
@@ -56,7 +53,7 @@ export function receipts(): Receipt[] {
     return [];
   }
 }
-function remember(r: Receipt) {
+export function remember(r: Receipt) {
   sessionStorage.setItem(
     "chroma-receipts",
     JSON.stringify(
