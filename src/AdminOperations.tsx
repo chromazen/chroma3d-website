@@ -3,6 +3,7 @@ import { commercial, money, type Row } from "./commercial";
 import { CommercialForm, field as f, type Field } from "./CommercialForm";
 import "./commercial.css";
 import FinancialDocument from "./FinancialDocument";
+import PricingOperations from "./PricingOperations";
 
 type Settings = {
   business: Row;
@@ -304,32 +305,7 @@ export default function AdminOperations() {
       )}
       {tab === "Costing" && (
         <>
-          <p>
-            PLA ₹1/g. Target gross margin 40%: allocated cost ÷ 0.60. This is
-            not a net-profit guarantee. Blank costs remain unapproved; enter
-            explicit zero only when justified.
-          </p>
-          <CommercialForm
-            key={version}
-            title="Allocated production costs"
-            initial={s.costs}
-            fields={[
-              f("waste_bps", "Waste allowance (%)", "percent"),
-              f("machine_minor_per_hour", "Machine cost / hour (₹)", "money"),
-              f("labour_minor_per_hour", "Labour / hour (₹)", "money"),
-              f("finishing_minor", "Finishing per unit (₹)", "money"),
-              f("packaging_minor", "Packaging per unit (₹)", "money"),
-              f("overhead_minor", "Allocated overhead / unit (₹)", "money"),
-              f("other_minor", "Other approved costs / unit (₹)", "money"),
-              f(
-                "approved",
-                "Owner approves these cost assumptions",
-                "checkbox",
-              ),
-              reason,
-            ]}
-            save={(v) => configure("costs", v)}
-          />
+          <PricingOperations />
           {s.catalogue.map((c) => {
             const v = s.variants.find((v) => v.variant_id === c.id) || {};
             return (
@@ -394,11 +370,6 @@ export default function AdminOperations() {
                             "Require manual shipping quotation",
                             "checkbox",
                           ),
-                          f(
-                            "apply_target",
-                            "Apply verified cost-based target price (changes edition price)",
-                            "checkbox",
-                          ),
                         ]
                       : [
                           f(
@@ -428,21 +399,10 @@ export default function AdminOperations() {
                     reason,
                   ]}
                   save={(v) => configure("variant", v)}
-                  preview={
-                    c.format === "print"
-                      ? async (v) => {
-                          const result = await commercial("cost-preview", {
-                            data: v,
-                          });
-                          return `Allocated cost ${money(result.allocated_cost_minor)}. Target before GST ${money(result.target_pretax_minor)}.${result.provisional ? " Provisional estimate: not available for binding checkout." : " Based on verified estimates and approved cost allocation."}`;
-                        }
-                      : undefined
-                  }
                 >
                   <p>
                     Edition price and availability are managed in Catalogue →
-                    Editions. Changing model height requires new reviewed
-                    estimates, not a cubic cost assumption.
+                    Editions. Use Manufacturing cost assumptions and Artwork and model pricing above for calibrated height pricing.
                   </p>
                 </CommercialForm>
               </details>

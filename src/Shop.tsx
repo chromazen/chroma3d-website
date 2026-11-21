@@ -125,6 +125,7 @@ export function Checkout({
     quantity: l.quantity,
     finish: l.detail,
     height_mm: l.heightMm,
+    pricing_quote_id: l.pricingQuoteId,
   }));
   function input() {
     const f = new FormData(form.current!);

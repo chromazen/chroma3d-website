@@ -159,6 +159,7 @@ function submission(data: Data) {
         quantity: i.quantity,
         finish: field(i.finish, 100, "finish", false),
         ...(i.height_mm == null ? {} : { height_mm: Number(i.height_mm) }),
+        ...(i.pricing_quote_id == null ? {} : { pricing_quote_id: uuid(i.pricing_quote_id) }),
       };
     });
     const s = data.shipping;

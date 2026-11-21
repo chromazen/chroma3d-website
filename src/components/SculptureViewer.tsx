@@ -15,12 +15,14 @@ export default function SculptureViewer({
   portrait = false,
   makingOfUrl,
   colour,
+  uniformScale = 1,
   sculpture = collection[0],
 }: {
   portrait?: boolean;
   makingOfUrl?: string;
   sculpture?: Pick<(typeof collection)[number], "name" | "modelUrl" | "cover" | "neutralLighting">;
   colour?: string;
+  uniformScale?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<SculptureScene | null>(null);
@@ -42,6 +44,9 @@ export default function SculptureViewer({
   useEffect(() => {
     if (status === "ready") scene.current?.setColour(colour);
   }, [colour, status]);
+  useEffect(() => {
+    if (status === "ready") scene.current?.setScale(uniformScale);
+  }, [uniformScale, status]);
 
   useEffect(() => {
     const el = host.current!;

@@ -7,9 +7,11 @@ begin
  begin perform private.cost_price('{"material_g":100,"machine_hours":2,"labour_minutes":60,"estimate_verified":true}');
  raise exception 'Unconfigured costs accepted';exception when others then if sqlerrm not like 'Approved cost parameters%' then raise;end if;end;
  update private.cost_parameters set approved=true,waste_bps=1000,machine_minor_per_hour=200,labour_minor_per_hour=300,
- finishing_minor=50,packaging_minor=75,overhead_minor=25,other_minor=10;
- price:=private.cost_price('{"material_g":100,"machine_hours":2,"labour_minutes":60,"estimate_verified":true}');
- if price->>'allocated_cost_minor'<>'11860' or price->>'target_pretax_minor'<>'19767' then raise exception 'Margin math failed';end if;
+ finishing_minor=50,packaging_minor=75,overhead_minor=25,other_minor=10,
+ maintenance_minor_per_hour=0,consumables_minor_per_hour=0,preparation_minutes=60,postprocess_minutes=0,failure_bps=0,
+ payment_fee_policy='excluded',rounding_minor=1,allocation_note='Synthetic rollback-only explicit exclusions',allowance_note='Synthetic waste excludes sliced purge/support mass';
+ price:=private.cost_price('{"material_g":100,"machine_hours":2,"labour_minutes":60,"estimate_verified":true,"mass_includes_waste":false}');
+ if price->>'allocated_cost_minor'<>'11860' or price->>'target_pretax_minor'<>'23720' then raise exception 'Markup math failed';end if;
  update private.business_profile set legal_name='ROLLBACK-ONLY QA',gstin='33ABCDE1234F1Z5',address='{"address":"QA only"}',state_code='33',tax_approved=true,shipping_tax_treatment='allocate';
  insert into private.tax_rules(code,category,hsn_sac,rate_bps,price_inclusive,place_basis,effective_from,approved)
  values('QA-rollback-physical','physical','0000',1800,true,'goods_delivery',current_date,true) returning id into rule;

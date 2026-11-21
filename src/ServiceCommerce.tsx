@@ -228,7 +228,14 @@ export default function ServiceCommerce({
               <CommercialForm
                 title="Versioned quotation"
                 fields={[
-                  f("amount_minor", "Approved service amount (₹)", "money"),
+                  ...(target.kind === "print" ? [
+                    f("plate_count", "Total plates for this unit (sequential occupancy)", "number"),
+                    f("mass_includes_waste", "Sliced grams already include supports / purge / waste", "checkbox"),
+                    f("repair_minor", "Separately approved repair / setup allocation (₹)", "money"),
+                    f("manual_pretax_minor", "Optional approved pre-tax override (₹)", "money"),
+                    f("override_reason", "Repair / price override reason", "textarea"),
+                    f("outside_band_approved", "Explicitly approve override outside 80–100% markup", "checkbox"),
+                  ] : [f("amount_minor", "Approved design / project amount (₹)", "money")]),
                   {
                     key: "tax_rule_id",
                     label: "Approved service tax rule",
@@ -297,7 +304,12 @@ export default function ServiceCommerce({
                     "checkbox",
                   ),
                 ]}
-                initial={{ delivery_required: true }}
+                initial={{ delivery_required: true, plate_count: 1, mass_includes_waste: true }}
+                preview={target.kind === "print" ? async v => {
+                  const result = await commercial("cost-preview", { data: { category: "customer_print", material_g: v.material_g, machine_hours: v.hours,
+                    plate_count: v.plate_count, mass_includes_waste: v.mass_includes_waste, repair_minor: v.repair_minor, estimate_verified: v.reviewed } });
+                  return `Engineering cost ${money(result.allocated_cost_minor)} · recommended pre-tax price ${money(result.target_pretax_minor)} · markup ${(Number(result.effective_markup_bps)/100).toFixed(2)}% · gross margin ${(Number(result.gross_margin_bps)/100).toFixed(2)}%. ${result.provisional ? "Provisional: review slicing before issuing." : "Based on the reviewed manufacturing estimate."}`;
+                } : undefined}
                 save={(v) =>
                   commercial("issue-quote", {
                     id,
@@ -310,6 +322,8 @@ export default function ServiceCommerce({
                         package_weight_g: v.package_weight_g,
                         package_longest_mm: v.package_longest_mm,
                         verified: v.reviewed,
+                        plate_count: v.plate_count,
+                        mass_includes_waste: v.mass_includes_waste,
                       },
                       milestones: v.milestones_text
                         ? JSON.parse(String(v.milestones_text))
@@ -324,6 +338,7 @@ export default function ServiceCommerce({
                   50% before final delivery. Bulk exceptions must total the
                   approved tax-inclusive quotation.
                 </p>
+                {target.kind === "print" && <p>Print quotations use the approved manufacturing costs and premium markup. Original sculpt development, artistic value and licensing allocations are excluded. The backend derives the payable amount from reviewed estimates and tax treatment.</p>}
                 <p>
                   {policies.length
                     ? "Policy versions are managed under Operations → Policies."

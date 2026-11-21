@@ -11,6 +11,8 @@ export type CartLine = {
   variantId?: string;
   sample?: boolean;
   heightMm?: number;
+  pricingQuoteId?: string;
+  priceValidUntil?: string;
 };
 export const collection = [
   {

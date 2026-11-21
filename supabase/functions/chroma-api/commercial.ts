@@ -26,6 +26,12 @@ export async function commercialOperation(data: Record<string, unknown>, context
     return result.data;
   }
   if (command === "public") return call("commercial_public");
+  if (command === "height-options") return call("height_options", { p_variant: uuid(data.variant_id) });
+  if (command === "height-quote") {
+    await context.rate("height-prices", 600);
+    try { return await call("height_quote", { p_variant: uuid(data.variant_id), p_height: field(data.height_mm, 20, "height") }); }
+    catch { throw new Invalid("This size needs a reviewed quotation. Refresh the size or contact the studio.", 409); }
+  }
   if (command === "cart") {
     await context.rate("commercial-cart", 1800);
     return call("commercial_cart", { p_data: data.data });
@@ -52,6 +58,8 @@ export async function commercialOperation(data: Record<string, unknown>, context
   }
   if (!admin || !user) throw new Invalid("Administrator MFA required", 403);
   if (command === "settings") return call("commercial_admin_read");
+  if (command === "pricing-settings") return call("pricing_admin_read");
+  if (command === "pricing-preview") return call("pricing_preview", { p_variant: uuid(data.variant_id), p_height: field(data.height_mm, 20, "height") });
   if (command === "operations") return call("commercial_operations");
   if (command === "readiness") return call("commercial_readiness");
   if (command === "publishing-hook") return call("commercial_hook", { p_url: field(data.url, 500, "testing deployment hook"),

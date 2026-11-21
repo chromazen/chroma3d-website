@@ -115,7 +115,16 @@ begin
  values(print_request,customer,'print','ROLLBACK ONLY','chromazen.zen+customer2@gmail.com','QA private print','{}','review');
  perform public.commercial_request_billing(print_request,(select commercial_details->'billing' from public.requests where id=request_id),customer);
  print_quote:=public.commercial_quote_issue(print_request,jsonb_build_object('amount_minor',10000,'tax_rule_id',rule,'reviewed',true,'valid_until',now()+interval '1 day',
- 'terms','QA rollback-only manufacturing terms','shipping_reviewed',true,'production',jsonb_build_object('verified',true,'hours',2,'material_g',100,'package_weight_g',200,'package_longest_mm',100,'evidence','QA rollback-only review')),actor);
+ 'terms','QA rollback-only manufacturing terms','shipping_reviewed',true,'production',jsonb_build_object('verified',true,'hours',2,'material_g',100,'mass_includes_waste',false,'package_weight_g',200,'package_longest_mm',100,'evidence','QA rollback-only review')),actor);
+ if (select engineering_cost->>'target_pretax_minor' from private.request_quotes where id=print_quote)<>'23720' then raise exception 'Print quote did not use premium engineering costs';end if;
+ if public.commercial_request_read(print_request)::text like '%engineering_cost%' then raise exception 'Internal manufacturing costs exposed to customer';end if;
+ begin
+  update private.cost_parameters set markup_bps=9000;
+  perform public.commercial_quote_accept(print_request,print_quote,customer,terms);raise exception 'Stale engineering offer accepted';
+ exception when others then if sqlerrm not like 'Quotation cost approval changed%' then raise;end if;end;
+ perform public.commercial_quote_accept(print_request,print_quote,customer,terms);
+ begin update private.request_quotes set snapshot='{}' where id=print_quote;raise exception 'Accepted quotation changed';exception when others then if sqlerrm not like 'Accepted quotation amounts%' then raise;end if;end;
+ begin update private.payment_milestones set amount_minor=1 where payment_milestones.quote_id=print_quote;raise exception 'Accepted milestone changed';exception when others then if sqlerrm not like 'Accepted milestone financial%' then raise;end if;end;
  if (select count(*) from private.payment_milestones where payment_milestones.quote_id=print_quote)<>1
  or (select amount_minor from private.payment_milestones where payment_milestones.quote_id=print_quote)<>(select (snapshot->>'total_minor')::bigint from private.request_quotes where id=print_quote) then raise exception 'Standard print payment must be 100 percent of the reviewed total';end if;
  perform set_config('chroma.commercial_ops_tests','passed',true);

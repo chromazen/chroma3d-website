@@ -6,6 +6,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export type SculptureScene = {
   setColour: (colour?: string) => void;
+  setScale: (scale: number) => void;
   setSpinning: (enabled: boolean) => void;
   reset: () => void;
   zoom: (closer: boolean) => void;
@@ -120,10 +121,10 @@ export async function createSculptureScene(
     if (!width || !height) return;
     const aspect = width / height;
     // Allow for the frontmost edge of the pedestal throughout a full revolution.
-    const distance =
+    const distance = Math.max(1, pivot.scale.x) * (
       radius +
       Math.max(size.y * 0.55, (radius * 1.08) / aspect) /
-        Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+        Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     controls.minDistance = distance * 0.45;
@@ -188,6 +189,13 @@ export async function createSculptureScene(
   resize();
   const originalColours = new Map<T.Material, T.Color>();
   return {
+    setScale(scale) {
+      if (!Number.isFinite(scale) || scale <= 0 || scale > 2000) return;
+      // One parent transform preserves every figure's geometry and relative proportions.
+      pivot.scale.setScalar(scale);
+      camera.far = extent * Math.max(1, scale) * 20;
+      resize();
+    },
     setColour(colour) {
       if (!colour && !originalColours.size) return;
       model.traverse((part) => {
