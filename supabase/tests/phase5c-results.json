@@ -1,0 +1,112 @@
+{
+  "postgresql_version": "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit",
+  "connections": 3,
+  "distinct_backend_pids": [
+    28748,
+    16860,
+    28084
+  ],
+  "actor_role": "service_role",
+  "isolation": "READ COMMITTED plus explicit REPEATABLE READ failure/retry case",
+  "migrations": 28,
+  "receipt_migration_sha256": "080dfde7ff9cdb06fd072614b73eb484b70cf07906de6cc93f5f04618a5daa10",
+  "observed_blocked_overlaps": 9,
+  "scenarios": [
+    {
+      "scenario": "concurrent renewal issuance leaves one pending challenge and one current credential",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "same challenge consumed concurrently: one winner, one denial, replay denied",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "replacement vs protected access: waiting old access denied after commit",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "replacement vs protected access: already-authorized access finishes first",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "revocation vs renewal: revoke commits first, renewal denied",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "revocation vs renewal: renewal commits first, replacement then revoked",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "access vs revocation: in-flight authorization precedes revoke; subsequent access denied",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "rolled-back rotation: waiting retry succeeds, rolled-back credential and audit absent",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "rolled-back revocation: waiting verified renewal proceeds without a phantom revoke",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "lock timeout and rollback: retry consumes the unchanged challenge exactly once",
+      "outcome": "passed"
+    },
+    {
+      "scenario": "repeatable-read serialization failure: whole-transaction retry cannot replay consumption",
+      "outcome": "passed"
+    }
+  ],
+  "platform_services": "inert local Auth/Storage/Vault/Cron/HTTP doubles; no hosted equivalence",
+  "verified_at_utc": "2026-11-22T08:08:36.527334+00:00",
+  "download_verification": {
+    "source": "https://get.enterprisedb.com/postgresql/postgresql-17.12-2-windows-x64-binaries.zip",
+    "bytes": 386262342,
+    "sha256": "520c8c6f19abb3b31fa83ec5e486e2f769eedd7593d94e60a7cda8a5bfb4df91",
+    "publisher_etag": "e6c18e92c3520f66fd657ddc9e1f6d4f-47",
+    "multipart_integrity_verified": true,
+    "sha256_note": "Locally computed traceability digest; EDB page supplied no SHA-256. Publisher HTTP multipart ETag matched."
+  },
+  "binary_signatures": {
+    "postgres.exe": "Valid Authenticode: EnterpriseDB Corporation",
+    "pg_ctl.exe": "Valid Authenticode: EnterpriseDB Corporation",
+    "initdb.exe": "Valid Authenticode: EnterpriseDB Corporation",
+    "psql.exe": "Valid Authenticode: EnterpriseDB Corporation"
+  },
+  "server_security": {
+    "listen_addresses": "127.0.0.1",
+    "port": 50581,
+    "hba": "127.0.0.1/32 SCRAM-SHA-256 only",
+    "service_installed": false,
+    "elevation_requested": false,
+    "system_configuration_changed": false
+  },
+  "in_flight_limitation": "Authorization completed before a revocation/replacement commit may finish; subsequent receipt checks reject the old credential. Existing signed file URLs retain their original expiry.",
+  "cleanup": {
+    "clean_shutdown": true,
+    "other_clients_before_shutdown": 0,
+    "remaining_distribution_processes": 0,
+    "remaining_test_port_listeners": 0,
+    "plaintext_connection_credentials_removed": true,
+    "temporary_directory_database_and_binaries_removed": true,
+    "remaining_action": null,
+    "initial_automatic_recursive_removal_rejected": true,
+    "checkpoint_review_directory_absent": true
+  },
+  "regressions": {
+    "focused_tests_passed": 33,
+    "migrations_replayed": 28,
+    "typescript_and_offline_production_build": "passed"
+  },
+  "checkpoint_review": {
+    "verified_at_utc": "2026-11-22T08:51:32.867911+00:00",
+    "recorded_concurrency_evidence": "consistent",
+    "connection_guard_checks": {
+      "valid_configuration": 1,
+      "unsafe_configurations_rejected": 13,
+      "optimized_python_rejected": true
+    },
+    "concurrency_scenarios_and_database_functions_changed": false,
+    "native_postgresql_rerun": "not required for connection validation and documentation changes"
+  }
+}
