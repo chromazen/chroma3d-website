@@ -13,6 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import { db, operation, receipts, remember, type Receipt } from "./backend";
 import { downloadReceipt, parseReceipt } from "./requestReceipt";
+import { GuestAccessState, GuestReceiptAdmin, ReceiptRecovery } from "./GuestReceipt";
 type Kind = Receipt["kind"];
 type Target = { id: string; kind: Kind; receipt?: string };
 type QueueEntry = Target & {
@@ -122,16 +123,23 @@ export function RecordDetail({
       await fn();
     } catch (e) {
       setMessage((e as Error).message);
+      if (receipt && [403, 404].includes((e as Error & { status?: number }).status ?? 0)) setDetail(undefined);
     } finally {
       setBusy(false);
     }
   }
   if (!detail)
     return (
+      <section className="form-stack">
       <p role="status">
         {message || "Loading record…"}{" "}
         <button onClick={() => setVersion((v) => v + 1)}>Refresh</button>
       </p>
+      {message && receipt && !admin && <>
+        <GuestAccessState id={id} receipt={receipt} />
+        <ReceiptRecovery reference={id} onRenewed={next => location.assign(`/requests?request=${encodeURIComponent(next.id)}`)} />
+      </>}
+      </section>
     );
   const r = { ...detail.record },
     history = detail.history || [];
@@ -212,6 +220,8 @@ export function RecordDetail({
             <strong>{fmt(k)}</strong> {String(v)}
           </p>
         ))}
+      {admin && kind !== "order" && <GuestReceiptAdmin id={id} email={r.email} />}
+      {!admin && receipt && <GuestAccessState id={id} receipt={receipt} />}
       {kind !== "order" && <ServiceCommerce target={target} specification={r.specification} admin={admin} refreshVersion={version + refreshVersion} />}
       {r.commercial_snapshot && <p>Shipping {money(r.commercial_snapshot.shipping_total_minor)} · GST {money(r.commercial_snapshot.tax_minor)} included in the saved total.</p>}
       {kind === "order" && detail.commercial?.production.map((j,i)=><p key={i}>{j.mode === "test" ? "Test simulation" : "Manufacturing"}: {String(j.status).replaceAll("_"," ")}{!!j.tracking && <> · Courier {String(j.courier)} · Tracking {String(j.tracking)}</>}</p>)}
@@ -680,6 +690,8 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
             if (file.size > 2048) throw new Error("Choose a Chroma3D receipt file up to 2 KB.");
             const receipt = parseReceipt(await file.text());
             // A receipt is a private bearer credential. Verify it before remembering it.
+            const status = await operation<{ status: string }>({ action: "receipt", command: "status", ...receipt });
+            if (status.status !== "active") throw Error(status.status === "expired" ? "Your request access has expired. Verify your email below to renew it." : "Request access is unavailable. Use verified recovery or contact the studio.");
             await operation({ action: "read", ...receipt });
             remember(receipt);
             history.replaceState(null, "", `/requests?request=${encodeURIComponent(receipt.id)}`);
@@ -688,7 +700,10 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
           } catch (err) { setError((err as Error).message); }
         }} />
       </label>
-      <p className="fine">Guest receipts grant access to a specific request. Keep the downloaded file private; it is not an STL or a payment receipt.</p>
+      <p className="fine">Guest receipts grant 90-day access to one request. Keep the downloaded file private; it is not an STL or a payment receipt. The server checks expiry and revocation every time.</p>
+      <details open={!list.length || !!error}><summary>Expired access or lost receipt?</summary><ReceiptRecovery onRenewed={next => {
+        history.replaceState(null, "", `/requests?request=${encodeURIComponent(next.id)}`); setVersion(v => v + 1); setError("");
+      }} /></details>
       {error && <p role="alert">{error}</p>}
       {listError && <p role="alert">{listError}</p>}
       <button onClick={() => setVersion((v) => v + 1)}>Refresh list</button>

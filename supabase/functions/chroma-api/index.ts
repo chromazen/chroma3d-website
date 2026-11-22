@@ -3,6 +3,7 @@ import { handleGatewayEvent, openPayment, paymentKeys, webhookSecret } from "./p
 import type { PaymentMode } from "./payments.ts";
 import { Invalid } from "./errors.ts";
 import { commercialOperation } from "./commercial.ts";
+import { receiptOperation } from "./receiptRecovery.ts";
 import {
   digest,
   field,
@@ -338,6 +339,10 @@ Deno.serve(async (req) => {
     const { data, files } = await readInput(req);
     requireValue(data && typeof data === "object", "Invalid request");
     const action = data.action;
+    if (action === "receipt") return json(await receiptOperation(data, {
+      db, user: auth.user, admin: auth.admin, network: await digest(ip),
+      secret: Deno.env.get("CHROMA_RECEIPT_RECOVERY_KEY"), rate,
+    }));
     if (action === "commercial") return json(await commercialOperation(data, {
       db, user: auth.user, admin: auth.admin, mode: gatewayKeys() ? gatewayKeys()!.mode ?? "test" : null,
       ownRequest: (id, receipt) => owned("requests", id, auth, receipt),
@@ -386,6 +391,10 @@ Deno.serve(async (req) => {
         JSON.stringify([body, validated.map((f) => [f.filename, f.hash])]),
       );
       const prior = await rpc("receipt_matches", { p_id: id, p_hash: hash });
+      const existing = checked(await db.from(body.kind === "order" ? "orders" : "requests")
+        .select("id,owner_id").eq("id", id).maybeSingle(), true);
+      if (existing && !prior && !(auth.user && existing.owner_id === auth.user))
+        throw new Invalid("Request access unavailable", 404);
       const stored = [];
       if (!prior)
         for (const f of validated) stored.push(await upload(bucket, id, f));
@@ -404,7 +413,7 @@ Deno.serve(async (req) => {
         );
         await clearIntents(bound.map((x) => x.path));
       }
-      return json({ id, kind: body.kind }, 201);
+      return json({ id, kind: body.kind, receipt_lifecycle: auth.user ? undefined : await rpc("guest_receipt_status", { p_id: id, p_hash: hash }) }, 201);
     }
     if (
       action === "read" ||
@@ -461,7 +470,7 @@ Deno.serve(async (req) => {
           checked(
             await db.storage
               .from("digital-products")
-              .createSignedUrl(path, 60, { download: true }),
+              .createSignedUrl(path, auth.admin || record.owner_id === auth.user && !!auth.user ? 60 : 30, { download: true }),
           ),
         );
       }
@@ -481,7 +490,7 @@ Deno.serve(async (req) => {
           checked(
             await db.storage
               .from(record.kind === "print" ? "print-uploads" : "studio-files")
-              .createSignedUrl(f.path, 60, { download: f.filename }),
+              .createSignedUrl(f.path, auth.admin || record.owner_id === auth.user && !!auth.user ? 60 : 30, { download: f.filename }),
           ),
         );
       }

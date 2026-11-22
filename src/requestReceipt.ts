@@ -2,6 +2,9 @@ export type Receipt = {
   id: string;
   receipt: string;
   kind: "order" | "studio" | "print";
+  issued_at?: string;
+  expires_at?: string;
+  generation?: number;
 };
 
 export function parseReceipt(text: string): Receipt {
@@ -12,7 +15,12 @@ export function parseReceipt(text: string): Receipt {
     !["order", "studio", "print"].includes(value.kind)) {
     throw new Error("Choose a valid Chroma3D request receipt.");
   }
-  return { id: value.id, kind: value.kind, receipt: value.receipt };
+  const result: Receipt = { id: value.id, kind: value.kind, receipt: value.receipt };
+  for (const field of ["issued_at", "expires_at"] as const) {
+    if (typeof value[field] === "string" && Number.isFinite(Date.parse(value[field]))) result[field] = value[field];
+  }
+  if (Number.isSafeInteger(value.generation) && value.generation > 0) result.generation = value.generation;
+  return result;
 }
 
 export function downloadReceipt(value: Receipt) {
@@ -21,5 +29,5 @@ export function downloadReceipt(value: Receipt) {
   link.href = url;
   link.download = `chroma3d-${value.kind}-${value.id}.json`;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,3 +1,5 @@
+import { openChallenge } from "../chroma-api/receiptCrypto.ts";
+
 export type Notification = {
   id: number;
   entity_id: string;
@@ -11,6 +13,7 @@ export type Notification = {
     amount_minor?: number; refunded_minor?: number; currency?: string; customer_account: boolean;
     courier?: string; tracking?: string; enquiry_name?: string; enquiry_email?: string; enquiry_message?: string;
     items?: { name: string; quantity: number; format: string }[];
+    challenge_id?: string; challenge_expires_at?: string; sealed_challenge?: unknown; verification_code?: string;
   };
 };
 
@@ -21,6 +24,7 @@ export const testRecipients = new Set([
 ]);
 
 const titles: Record<string, string> = {
+  "receipt.verification": "Verify request access",
   "order.submitted": "Order received",
   "order.processing": "Order in progress",
   "order.shipped": "Order marked shipped",
@@ -52,6 +56,16 @@ const stages: Record<string, string> = {
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const money = (minor: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(minor / 100);
 
+export async function renderQueuedNotification(row: Notification, forceTest: boolean, secret: string | undefined,
+  current: (id: string, challenge: string) => Promise<boolean>) {
+  if (row.event !== "receipt.verification") return renderNotification(row, forceTest);
+  // Restrictions and authoritative eligibility are checked before decrypting the queued code.
+  renderNotification({ ...row, payload: { ...row.payload, verification_code: "00000000" } }, forceTest);
+  if (!row.payload.challenge_id || !await current(row.entity_id, row.payload.challenge_id)) throw Error("RECOVERY_CHALLENGE_UNAVAILABLE");
+  const code = await openChallenge(secret, row.payload.challenge_id, row.recipient, row.payload.sealed_challenge);
+  return renderNotification({ ...row, payload: { ...row.payload, verification_code: code } }, forceTest);
+}
+
 export function renderNotification(row: Notification, forceTest: boolean) {
   if (!Number.isSafeInteger(row.id) || row.id <= 0 || !/^[a-f0-9-]{36}$/i.test(row.entity_id) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.recipient) || /[\r\n]/.test(row.recipient))
@@ -61,6 +75,7 @@ export function renderNotification(row: Notification, forceTest: boolean) {
   const test = forceTest || row.mode === "test" || testCapture || testRefund;
   if (test && !testRecipients.has(row.recipient.toLowerCase())) throw Error("TEST_RECIPIENT_RESTRICTED");
   const data = row.payload;
+  if (row.event === "receipt.verification" && (!/^[0-9]{8}$/.test(data.verification_code ?? "") || !data.challenge_expires_at)) throw Error("INVALID_RECOVERY_MESSAGE");
   const corrected = testCapture && row.dedupe_key?.startsWith("correction:payment-status:");
   let title = corrected ? "Corrected test payment confirmation" : titles[row.event];
   if (!title && ["print", "studio"].includes(data.kind) && stages[data.status])
@@ -80,6 +95,9 @@ export function renderNotification(row: Notification, forceTest: boolean) {
     ...(test ? ["TEST MESSAGE · Chroma3D testing environment.",
       "No real money is collected or refunded in Test Mode. Test payments do not unlock purchased STL files.", ""] : []),
     "Hello " + data.name + ",", "", title + ".",
+    ...(row.event === "receipt.verification" ? ["Your verification code: " + data.verification_code,
+      "Use this single-use code in the Chroma3D request workspace before " + data.challenge_expires_at + ".",
+      "Do not share this code or your downloaded receipt. If you did not request access, ignore this email."] : []),
     ...(corrected ? ["This corrects the payment-status text in our earlier confirmation."] : []),
     "Reference " + reference,
     testCapture || testRefund ? "Fulfilment On hold (Test Mode)" :

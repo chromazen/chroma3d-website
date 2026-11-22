@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import nodemailer from "npm:nodemailer@10.4.0";
-import { deliveryFailure, renderNotification } from "./messages.ts";
+import { deliveryFailure, renderQueuedNotification } from "./messages.ts";
 import type { Notification } from "./messages.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -88,7 +88,8 @@ Deno.serve(async req => {
     let delivered = 0, deferred = 0;
     for (const row of rows) {
       let message;
-      try { message = renderNotification(row, settings.test_mode); }
+      try { message = await renderQueuedNotification(row, settings.test_mode, Deno.env.get("CHROMA_RECEIPT_RECOVERY_KEY"),
+        (id, challenge) => rpc<boolean>("guest_receipt_mail_current", { p_id: id, p_challenge: challenge })); }
       catch {
         await finish(row, "skipped", "INVALID_OR_RESTRICTED_MESSAGE");
         deferred++; continue;

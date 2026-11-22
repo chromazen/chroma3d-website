@@ -88,10 +88,11 @@ export async function submitWork(
       ? previous.receipt
       : makeReceipt(kind);
   sessionStorage.setItem(key, JSON.stringify({ fingerprint, receipt }));
-  await operation({ action: "submit", ...receipt, ...body }, files, progress);
-  if (actor === "guest") remember(receipt);
+  const result = await operation<{ receipt_lifecycle?: { issued_at: string; expires_at: string; generation: number } }>({ action: "submit", ...receipt, ...body }, files, progress);
+  const savedReceipt = { ...receipt, ...result.receipt_lifecycle };
+  if (actor === "guest") remember(savedReceipt);
   sessionStorage.removeItem(key);
-  return actor === "guest" ? receipt : { id: receipt.id, kind: receipt.kind };
+  return actor === "guest" ? savedReceipt : { id: receipt.id, kind: receipt.kind };
 }
 export async function operation<T = Record<string, unknown>>(
   data: Record<string, unknown>,
@@ -116,7 +117,7 @@ export async function operation<T = Record<string, unknown>>(
         return;
       }
       if (x.status < 200 || x.status >= 300) {
-        reject(Error(body.error || "The studio could not save this request."));
+        reject(Object.assign(Error(body.error || "The studio could not save this request."), { status: x.status }));
         return;
       }
       resolve(body);
