@@ -38,6 +38,9 @@
 .commercial-wide {
   grid-column: 1 / -1;
 }
+.commercial-field-group { border-top: 1px solid var(--rule); padding-block: 12px; }
+.commercial-field-group > summary { min-height: 44px; cursor: pointer; font-weight: 600; }
+.commercial-field-group[open] > .commercial-fields { margin-top: 18px; padding-bottom: 18px; }
 .commercial-form input:not([type="checkbox"]),
 .commercial-form select,
 .commercial-form textarea {

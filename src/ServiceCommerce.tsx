@@ -238,8 +238,15 @@ export default function ServiceCommerce({
           {admin && (
             <details>
               <summary>Issue a reviewed quotation</summary>
+              {!tax.some(rule => rule.approved) && <p className="request-guidance">A service tax rule still needs approval in Operations & settings. A payable quotation cannot be issued until the required cost, tax, shipping and terms approvals are complete.</p>}
               <CommercialForm
-                title="Versioned quotation"
+                title="Prepare quotation"
+                groups={[
+                  { title: "1. Manufacturing estimate", open: true, keys: ["quantity", "plate_count", "mass_includes_waste", "hours", "material_g", "evidence"] },
+                  { title: "2. Package & delivery", keys: ["package_weight_g", "package_longest_mm", "delivery_required", "shipping_reviewed"] },
+                  { title: "3. Price, tax & terms", keys: ["amount_minor", "tax_rule_id", "valid_until", "terms", "reviewed"] },
+                  { title: "Optional adjustments & special shipping", keys: ["repair_minor", "manual_pretax_minor", "override_reason", "outside_band_approved", "manual_shipping_quote", "shipping_amount_minor", "shipping_price_inclusive", "shipping_evidence", "bulk", "milestones_text"] },
+                ]}
                 fields={[
                   ...(target.kind === "print" ? [
                     f("quantity", "Reviewed quantity (must match the request)", "number"),
@@ -338,7 +345,7 @@ export default function ServiceCommerce({
                 }
                 submit="Issue quotation"
               >
-                {target.kind === "print" && <p>Requested material: <strong>{material || "Not specified"}</strong> · Quantity: <strong>{String(specification.quantity ?? "Not specified")}</strong>. Grams, hours and plates must cover the entire quantity, including supports and plate overhead. Preparation is per plate; post-processing, finishing, packaging and allocated unit costs scale with quantity. Repair/setup is allocated once per job. An approved material rate is required.</p>}
+                {target.kind === "print" && <details><summary>How this quotation is calculated</summary><p>Requested material: <strong>{material || "Not specified"}</strong> · Quantity: <strong>{String(specification.quantity ?? "Not specified")}</strong>. Grams, hours and plates must cover the entire quantity, including supports and plate overhead. Preparation is per plate; post-processing, finishing, packaging and allocated unit costs scale with quantity. Repair/setup is allocated once per job. An approved material rate is required.</p></details>}
                 <p>
                   Print requests: full payment. Studio projects: 50% advance,
                   50% before final delivery. Bulk exceptions must total the

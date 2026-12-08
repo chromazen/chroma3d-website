@@ -95,10 +95,9 @@ export default function AdminOperations() {
       <header className="desk-heading">
         <div>
           <p className="eyebrow">OWNER / OPERATIONS</p>
-          <h2>Launch & production</h2>
+          <h2>Operations & settings</h2>
           <p>
-            Test Mode. Incomplete approvals prevent checkout and real invoice
-            issuance.
+            Manage production and business settings here. Incomplete approvals stay locked; live payments are disabled.
           </p>
         </div>
         <button onClick={refresh}>Refresh</button>
@@ -137,7 +136,7 @@ export default function AdminOperations() {
               "live_disabled",
             ].map((key) => (
               <div key={key}>
-                <dt>{key.replaceAll("_", " ")}</dt>
+                <dt>{{ business_identity: "Business identity", tax_approved: "GST treatment", invoice_approved: "Invoicing", costs_approved: "Manufacturing costs", shipping_ready: "Shipping rates & PIN codes", policies_approved: "Customer policies", emails_test_only: "Restricted test emails", live_disabled: "Live payments disabled" }[key]}</dt>
                 <dd>{readiness[key] === true ? "Confirmed" : "Pending"}</dd>
               </div>
             ))}
@@ -150,6 +149,7 @@ export default function AdminOperations() {
           {(readiness.notes as string[]).map((n) => (
             <p key={n}>{n}</p>
           ))}
+          <details><summary>Catalogue publishing & release tools</summary>
           <h3>Catalogue publishing</h3>
           <p>
             State: {String((readiness.publishing as Row)?.state)}. A queued hook
@@ -174,6 +174,8 @@ export default function AdminOperations() {
               to the selected branch before enabling automatic rebuilds.
             </p>
           </CommercialForm>
+          </details>
+          <details><summary>Record or review launch evidence</summary>
           <CommercialForm
             title="Record verified launch evidence"
             fields={[
@@ -198,6 +200,7 @@ export default function AdminOperations() {
               </li>
             ))}
           </ul>
+          </details>
         </>
       )}
       {tab === "Business & GST" && (

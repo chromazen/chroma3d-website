@@ -1,7 +1,7 @@
 import ServiceCommerce from "./ServiceCommerce";
 import { commercial, money, type Row } from "./commercial";
 import FinancialDocument from "./FinancialDocument";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -15,6 +15,7 @@ import { db, operation, receipts, remember, type Receipt } from "./backend";
 import { downloadReceipt, parseReceipt } from "./requestReceipt";
 import { GuestAccessState, GuestReceiptAdmin, ReceiptRecovery } from "./GuestReceipt";
 import { testPaymentLabel } from "./paymentStatus";
+import "./workspace.css";
 type Kind = Receipt["kind"];
 type Target = { id: string; kind: Kind; receipt?: string };
 type QueueEntry = Target & {
@@ -101,6 +102,8 @@ export function RecordDetail({
   const [link, setLink] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState("");
   const [financialDocument, setFinancialDocument] = useState<Row>();
+  const [view, setView] = useState("overview");
+  const panelId = useId();
   const { id, kind, receipt } = target;
   useEffect(() => {
     let active = true;
@@ -195,35 +198,29 @@ export function RecordDetail({
       setNote("");
       setVersion((v) => v + 1);
     });
+  const views = [
+    ["overview", "Overview"],
+    ...(kind !== "order" ? [["quotation", "Quotation & payment"]] : []),
+    ["files", kind === "order" ? "Downloads" : "Files"],
+    ["activity", "Messages & activity"],
+    ...(admin && kind !== "order" ? [["access", "Guest access"]] : []),
+  ];
   return (
-    <section className="form-stack portal">
-      {admin ? (
-        <header className="desk-record-heading">
-          <small>{kindLabel[kind]}</small>
+    <section className="request-detail portal" aria-busy={busy}>
+      <header className="request-heading">
+        <div><p className="request-kind">{kindLabel[kind]} · {id.slice(0, 8)}</p>
           <h2>{r.title || "Order " + id.slice(0, 8)}</h2>
-          <span className="desk-status" data-state={r.status}>
-            {fmt(r.status)}
-          </span>
-        </header>
-      ) : (
-        <h2>
-          {r.title || "Order"} · {fmt(r.status)}
-        </h2>
-      )}
-      <p>
-        {r.name} · {r.email}
-      </p>
-      <small>{id}</small>
-      {Object.entries(r.specification || {})
-        .filter(([, v]) => v !== "" && v != null)
-        .map(([k, v]) => (
-          <p key={k}>
-            <strong>{fmt(k)}</strong> {String(v)}
-          </p>
-        ))}
-      {admin && kind !== "order" && <GuestReceiptAdmin id={id} email={r.email} />}
-      {!admin && receipt && <GuestAccessState id={id} receipt={receipt} />}
-      {kind !== "order" && <ServiceCommerce target={target} specification={r.specification} admin={admin} refreshVersion={version + refreshVersion} />}
+          {admin && <p className="request-contact">{r.name} · {r.email}</p>}
+        </div>
+        <span className="desk-status" data-state={r.status}>{kind === "order" ? testPaymentLabel(fmt(r.status), r.test_payment_received, Number(r.test_refunded_minor ?? 0), Number(r.total_minor)) : fmt(r.status)}</span>
+      </header>
+      <nav className="request-nav" aria-label="Request sections">{views.map(([key, label]) =>
+        <button key={key} type="button" aria-pressed={view === key} aria-controls={panelId + key} onClick={() => setView(key)}>{label}</button>
+      )}</nav>
+      <label className="request-mobile-nav">View<select value={view} onChange={event => setView(event.target.value)}>{views.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <section id={panelId + "overview"} hidden={view !== "overview"} className="request-panel" aria-label="Overview">
+        {kind !== "order" && <p className="request-guidance">{admin ? "Review the files and request details, then open Quotation & payment for the reviewed quote." : "Review your request below. Your quotation, payment options and messages each have their own section."}</p>}
+        {Object.entries(r.specification || {}).some(([, value]) => value !== "" && value != null) && <dl className="request-specification">{Object.entries(r.specification || {}).filter(([, value]) => value !== "" && value != null).map(([key, value]) => <div key={key}><dt>{fmt(key)}</dt><dd>{String(value)}</dd></div>)}</dl>}
       {r.commercial_snapshot && <p>Shipping {money(r.commercial_snapshot.shipping_total_minor)} · GST {money(r.commercial_snapshot.tax_minor)} included in the saved total.</p>}
       {kind === "order" && detail.commercial?.production.map((j,i)=><p key={i}>{j.mode === "test" ? "Test simulation" : "Manufacturing"}: {String(j.status).replaceAll("_"," ")}{!!j.tracking && <> · Courier {String(j.courier)} · Tracking {String(j.tracking)}</>}</p>)}
       {kind === "order" && detail.commercial?.documents.map(d=><button key={String(d.id)} onClick={()=>run(async()=>{setFinancialDocument(await commercial("document",{order_id:id,receipt,document_id:d.id}));})}>{String(d.number)} · {String(d.kind).replaceAll("_"," ")} ({String(d.mode)})</button>)}
@@ -254,7 +251,7 @@ export function RecordDetail({
           })}>Refund remaining Test Mode balance</button>
         </div>
       )}
-      {r.review_required && <p role="status">A captured payment needs studio review before fulfilment or downloads.</p>}
+      {r.review_required && Number(r.test_refunded_minor ?? 0) < Number(r.total_minor) && <p role="status">This payment needs studio review before fulfilment or downloads.</p>}
       {admin && kind === "order" && r.payment_mode === "test" && r.test_payment_received && r.commercial_snapshot?.controlled_fixture === true &&
         <button disabled={busy} onClick={() => run(async () => {
           const result = await operation<{ deliveries: { event: string; statuses: number[] }[] }>({ action: "test-webhook-replay", id });
@@ -290,7 +287,22 @@ export function RecordDetail({
             : " · rate pending"}
         </p>
       )}
-      {admin &&
+
+        {actions.length > 0 && <div className="request-actions">      {admin && actions.length > 0 && <h3>Update status</h3>}
+      {actions.map((s) => (
+        <button
+          key={s}
+          disabled={busy || (s === "awaiting_approval" && !revision)}
+          onClick={() => advance(s)}
+        >
+          {{ review: "Start review", rejected: "Reject request", cancelled: kind === "order" ? "Cancel order" : "Cancel request", discussion: "Open discussion", revision: "Prepare revision", awaiting_approval: "Request approval", approved: "Approve revision" }[s] || fmt(s)}
+        </button>
+      ))}
+</div>}
+      </section>
+      {kind !== "order" && <section id={panelId + "quotation"} hidden={view !== "quotation"} className="request-panel" aria-label="Quotation and payment">
+        <ServiceCommerce target={target} specification={r.specification} admin={admin} refreshVersion={version + refreshVersion} />
+        {admin && <details className="request-secondary"><summary>Internal indicative estimate</summary><p>This planning estimate does not issue a quotation or authorize payment.</p>      {admin &&
         kind === "print" &&
         ["review", "submitted"].includes(r.status) && (
           <form
@@ -342,12 +354,11 @@ export function RecordDetail({
           {new Date(r.valid_until!).toLocaleString()}
         </p>
       )}
-      {admin && history.length > 0 && <h3>Activity</h3>}
-      {history.map((h, i) => (
-        <p key={i}>
-          {fmt(h.status)} {h.internal ? "(studio only)" : ""} {h.note}
-        </p>
-      ))}
+</details>}
+      </section>}
+      <section id={panelId + "files"} hidden={view !== "files"} className="request-panel" aria-label={kind === "order" ? "Downloads" : "Files"}>
+        <h3>{kind === "order" ? "Your downloads" : "Request files"}</h3>
+        {!(detail.files?.length || detail.downloads?.length) && <p className="request-guidance">{kind === "order" ? "Downloads appear after a verified eligible purchase. Test payments do not unlock purchased files." : "No files have been added to this request."}</p>}
       {[...(detail.files ?? []), ...(detail.downloads ?? [])].map((f) => (
         <button
           key={f.id}
@@ -369,38 +380,10 @@ export function RecordDetail({
       ))}
       {link && (
         <a href={link} target="_blank" rel="noreferrer">
-          {kind === "order" ? "Download STL" : "Open file"} · link valid for one
-          minute
+          {kind === "order" ? "Download STL" : "Open file"} · short-lived link
         </a>
       )}
-      {kind !== "order" && (
-        <>
-          <label>
-            {admin ? "Studio comment" : "Message to the studio"}
-            <textarea
-              maxLength={3000}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-          {admin && (
-            <label>
-              <input
-                type="checkbox"
-                checked={internal}
-                onChange={(e) => setInternal(e.target.checked)}
-              />{" "}
-              Studio-only note
-            </label>
-          )}
-          <button
-            disabled={busy || !note.trim()}
-            onClick={() => advance("note")}
-          >
-            Save comment
-          </button>
-        </>
-      )}
+      {link && <p className="request-guidance">Select the file again if its link has expired.</p>}
       {admin && kind === "studio" && (
         <>
           <label>
@@ -452,21 +435,56 @@ export function RecordDetail({
           )}
         </>
       )}
-      {admin && actions.length > 0 && <h3>Update status</h3>}
-      {actions.map((s) => (
-        <button
-          key={s}
-          disabled={busy || (s === "awaiting_approval" && !revision)}
-          onClick={() => advance(s)}
-        >
-          {fmt(s)}
-        </button>
+
+      </section>
+      <section id={panelId + "activity"} hidden={view !== "activity"} className="request-panel" aria-label="Messages and activity">
+        <h3>Messages & activity</h3>
+      {kind !== "order" && (
+        <>
+          <label>
+            {admin ? "Studio comment" : "Message to the studio"}
+            <textarea
+              maxLength={3000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          {admin && (
+            <label>
+              <input
+                type="checkbox"
+                checked={internal}
+                onChange={(e) => setInternal(e.target.checked)}
+              />{" "}
+              Studio-only note
+            </label>
+          )}
+          <button
+            disabled={busy || !note.trim()}
+            onClick={() => advance("note")}
+          >
+            Save comment
+          </button>
+        </>
+      )}
+
+        <details className="request-secondary"><summary>View request history ({history.length})</summary>
+      {history.map((h, i) => (
+        <p key={i}>
+          {fmt(h.status)} {h.internal ? "(studio only)" : ""} {h.note}
+        </p>
       ))}
-      <button onClick={() => setVersion((v) => v + 1)}>Refresh status</button>
-      {message && <p role="alert">{message}</p>}
+
+        </details>
+      </section>
+      {admin && kind !== "order" && <section id={panelId + "access"} hidden={view !== "access"} className="request-panel" aria-label="Guest access"><GuestReceiptAdmin id={id} email={r.email} /></section>}
+      {!admin && receipt && <details className="request-secondary"><summary>Guest access & receipt</summary><GuestAccessState id={id} receipt={receipt} /></details>}
+      <footer className="request-footer"><button disabled={busy} onClick={() => setVersion(v => v + 1)}><ArrowClockwiseIcon aria-hidden />Refresh status</button></footer>
+      {message && <p role="alert" className="request-feedback">{message}</p>}
     </section>
   );
 }
+
 export default function Workspace({ admin = false }: { admin?: boolean }) {
   const [list, setList] = useState<QueueEntry[]>([]),
     [target, setTarget] = useState<Target>(),
@@ -474,6 +492,7 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
     [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
   const [listError, setListError] = useState("");
   const back = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -575,18 +594,19 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
   }, [admin]);
   if (admin) {
     const filtered = list.filter(
-      (entry) => filter === "all" || entry.kind === filter,
+      (entry) => (filter === "all" || entry.kind === filter) && `${entry.title ?? ""} ${entry.id}`.toLowerCase().includes(search.trim().toLowerCase()),
     );
     return (
       <section className="desk-queue">
         <div hidden={!!target}>
           <header className="desk-heading">
-            <h2>Work queue</h2>
+            <div><h2>Work queue</h2><p className="desk-intro">Review incoming requests and follow orders from payment to delivery.</p></div>
             <button onClick={() => setVersion((v) => v + 1)}>
               <ArrowClockwiseIcon aria-hidden />
               Refresh list
             </button>
           </header>
+          <label className="queue-search">Find a request or order<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or reference" /></label>
           <div
             className="desk-switch"
             role="group"
@@ -665,10 +685,13 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
                 <p>
                   {!loaded
                     ? "Loading work…"
-                    : filter === "all"
+                    : search.trim()
+                      ? `No requests or orders match "${search.trim()}".`
+                      : filter === "all"
                       ? "No orders or requests yet."
                       : "No records in this view."}
                 </p>
+                {loaded && (search || filter !== "all") && <button onClick={() => {setSearch("");setFilter("all");}}>Clear filters</button>}
               </div>
             )
           )}

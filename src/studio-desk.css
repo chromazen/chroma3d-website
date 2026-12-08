@@ -26,6 +26,13 @@
   font: 650 clamp(23px, 2vw, 29px)/1.1 var(--display);
   letter-spacing: -0.045em;
 }
+.desk-eyebrow { color: var(--mute); font-size: 10px; letter-spacing: .1em; margin: 0 0 12px; }
+.desk-rail-note { color: var(--mute); font-size: 12px; line-height: 1.7; margin: 24px 0; max-width: 25ch; }
+.desk-intro { margin: 9px 0 0; color: var(--mute); max-width: 60ch; font-size: 14px; }
+.studio-desk .desk-heading h2 { font-size: clamp(28px, 3vw, 38px); line-height: 1.15; }
+.studio-desk .desk-row-copy strong { font-size: 16px; line-height: 1.5; }
+.queue-search { display: grid; gap: 8px; max-width: 460px; margin-bottom: 20px; color: var(--mute); font-size: 13px; }
+.queue-search input { width: 100%; min-height: 46px; padding: 10px 13px; color: var(--ink); background: var(--desk-panel); border: 1px solid var(--desk-line); border-radius: 4px; font: inherit; }
 .desk-rail nav {
   display: grid;
   gap: 4px;
@@ -519,6 +526,9 @@
   border-top: 1px solid var(--desk-line);
 }
 @media (max-width: 900px) {
+  .desk-rail-note { display: none; }
+  .desk-eyebrow { display: none; }
+  .desk-rail h1 { grid-area: 1 / 1; }
   .studio-desk {
     grid-template-columns: 1fr;
     gap: 24px;

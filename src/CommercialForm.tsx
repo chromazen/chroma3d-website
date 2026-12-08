@@ -28,6 +28,7 @@ export function CommercialForm({
   children,
   submit = "Save reviewed settings",
   preview,
+  groups,
 }: {
   title: string;
   fields: Field[];
@@ -36,55 +37,11 @@ export function CommercialForm({
   children?: ReactNode;
   submit?: string;
   preview?: (value: Row) => Promise<string>;
+  groups?: { title: string; keys: string[]; open?: boolean }[];
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
-  return (
-    <form
-      className="form-stack commercial-form"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const value: Row = { ...initial };
-        setBusy(true);
-        setMessage("");
-        try {
-          for (const f of fields) {
-            const raw = String(data.get(f.key) ?? "");
-            value[f.key] =
-              f.type === "checkbox"
-                ? data.has(f.key)
-                : !raw
-                  ? null
-                  : f.type === "money" || f.type === "percent"
-                    ? minor(raw)
-                    : f.type === "number"
-                      ? Number(raw)
-                      : f.type === "datetime-local"
-                        ? new Date(raw).toISOString()
-                        : raw;
-          }
-          if (
-            (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
-              "preview" &&
-            preview
-          ) {
-            setMessage(await preview(value));
-          } else {
-            await save(value);
-            setMessage("Saved.");
-          }
-        } catch (error) {
-          setMessage((error as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <h3>{title}</h3>
-      {children}
-      <div className="commercial-fields">
-        {fields.map((f) => {
+  const renderFields = (selected: Field[]) => selected.map((f) => {
           const raw = initial[f.key];
           const value =
             raw == null
@@ -155,7 +112,59 @@ export function CommercialForm({
               )}
             </label>
           );
-        })}
+        });
+  return (
+    <form
+      className="form-stack commercial-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const value: Row = { ...initial };
+        setBusy(true);
+        setMessage("");
+        try {
+          for (const f of fields) {
+            const raw = String(data.get(f.key) ?? "");
+            value[f.key] =
+              f.type === "checkbox"
+                ? data.has(f.key)
+                : !raw
+                  ? null
+                  : f.type === "money" || f.type === "percent"
+                    ? minor(raw)
+                    : f.type === "number"
+                      ? Number(raw)
+                      : f.type === "datetime-local"
+                        ? new Date(raw).toISOString()
+                        : raw;
+          }
+          if (
+            (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+              "preview" &&
+            preview
+          ) {
+            setMessage(await preview(value));
+          } else {
+            await save(value);
+            setMessage("Saved.");
+          }
+        } catch (error) {
+          setMessage((error as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h3>{title}</h3>
+      {children}
+      <div className="commercial-fields">
+        {groups ? <>
+          {groups.map(group => <details className="commercial-field-group commercial-wide" key={group.title} open={group.open}>
+            <summary>{group.title}</summary>
+            <div className="commercial-fields">{renderFields(fields.filter(field => group.keys.includes(field.key)))}</div>
+          </details>)}
+          {renderFields(fields.filter(field => !groups.some(group => group.keys.includes(field.key))))}
+        </> : renderFields(fields)}
       </div>
       {preview && (
         <button name="intent" value="preview" disabled={busy}>

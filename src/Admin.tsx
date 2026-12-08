@@ -12,6 +12,7 @@ import {
   LockSimpleIcon,
   EyeIcon,
   EyeSlashIcon,
+  GearSixIcon,
 } from "@phosphor-icons/react";
 import "./studio-desk.css";
 function finishSignIn(admin: boolean) {
@@ -147,7 +148,7 @@ export default function Admin() {
   const [emailBusy, setEmailBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [section, setSection] = useState<"catalogue" | "queue" | "operations">("catalogue");
+  const [section, setSection] = useState<"catalogue" | "queue" | "operations">("queue");
   useEffect(() => {
     if (!client) return;
     let live = true,
@@ -164,7 +165,7 @@ export default function Admin() {
       const current = ++revision;
       if (!session) {
         setAccess("login");
-        setSection("catalogue");
+        setSection("queue");
         setReset(false);
         passwordUser.current = "";
         if (event === "SIGNED_OUT") {
@@ -252,8 +253,10 @@ export default function Admin() {
     return (
       <main id="main" className="studio-desk wrap">
         <aside className="desk-rail">
+          <p className="desk-eyebrow">CHROMA3D / ADMIN</p>
           <h1>Studio desk</h1>
           <nav aria-label="Studio desk sections">
+            <button aria-current={section === "queue" ? "page" : undefined} onClick={() => setSection("queue")}><TrayIcon aria-hidden />Work queue</button>
             <button
               aria-current={section === "catalogue" ? "page" : undefined}
               onClick={() => setSection("catalogue")}
@@ -261,15 +264,9 @@ export default function Admin() {
               <SquaresFourIcon aria-hidden />
               Catalogue
             </button>
-            <button
-              aria-current={section === "queue" ? "page" : undefined}
-              onClick={() => setSection("queue")}
-            >
-              <TrayIcon aria-hidden />
-              Work queue
-            </button>
-            <button aria-current={section === "operations" ? "page" : undefined} onClick={() => setSection("operations")}>Operations</button>
+            <button aria-current={section === "operations" ? "page" : undefined} onClick={() => setSection("operations")}><GearSixIcon aria-hidden />Operations & settings</button>
           </nav>
+          <p className="desk-rail-note">Orders and requests in Work queue. Products in Catalogue. Business approvals in Operations & settings.</p>
           <button className="desk-signout" onClick={signOut}>
             <SignOutIcon aria-hidden />
             Sign out
