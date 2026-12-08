@@ -255,6 +255,12 @@ export function RecordDetail({
         </div>
       )}
       {r.review_required && <p role="status">A captured payment needs studio review before fulfilment or downloads.</p>}
+      {admin && kind === "order" && r.payment_mode === "test" && r.test_payment_received && r.commercial_snapshot?.controlled_fixture === true &&
+        <button disabled={busy} onClick={() => run(async () => {
+          const result = await operation<{ deliveries: { event: string; statuses: number[] }[] }>({ action: "test-webhook-replay", id });
+          setMessage("Controlled signed HTTP retry check: " + result.deliveries.map(d => d.event + " " + d.statuses.join("/")).join(", ") + ". This is not a provider-initiated resend.");
+          setVersion(v => v + 1);
+        })}>Verify Test webhook retry handling</button>}
       {r.payment_status === "refunded" && <p role="status">Payment refunded. New download links are unavailable for this order.</p>}
       {!admin && kind === "order" && (r.payment_available ?? r.test_checkout_enabled) && !(r.payment_mode !== "live" && r.test_payment_received) &&
         r.payment_status === "unpaid" && r.status === "pending" && Number(r.total_minor) > 0 && (

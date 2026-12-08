@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { refundSandboxBalance } from "../functions/chroma-api/payments.ts";
+import { refundSandboxBalance, replaySandboxEvents } from "../functions/chroma-api/payments.ts";
+import { createHmac } from "node:crypto";
 
 const keys = { id: "rzp_test_fixture", secret: "fixture", webhook: "fixture" };
 const order = { id: "00000000-0000-4000-8000-000000000001", total_minor: 59900, currency: "INR" };
@@ -14,6 +15,7 @@ function mock(t, post, changes = {}) {
     if (options.method === "POST") return post(url, options);
     if (url.includes("/payment_links?")) return Response.json({ payment_links: [changes.link ?? link] });
     if (url.endsWith("/payment_links/" + link.id)) return Response.json(changes.paid ?? link);
+    if (url.endsWith("/payments/" + payment.id + "/refunds")) return Response.json({ items: [refund] });
     assert.equal(url, "https://api.razorpay.com/v1/payments/" + payment.id);
     return Response.json(typeof changes.payment === "function" ? changes.payment() : changes.payment ?? payment);
   });
@@ -22,8 +24,8 @@ function mock(t, post, changes = {}) {
 test("refunds only the provider-confirmed remaining Test Mode balance with a stable idempotency key", async t => {
   mock(t, async (url, options) => {
     assert.equal(url, "https://api.razorpay.com/v1/payments/pay_Fixture/refund");
-    assert.deepEqual(JSON.parse(options.body), { amount: 39900, speed: "normal", receipt: "C3T-" + order.id });
-    assert.equal(options.headers["X-Refund-Idempotency"], "C3T-full-pay_Fixture");
+    assert.deepEqual(JSON.parse(options.body), { amount: 39900, speed: "normal" });
+    assert.equal(options.headers["X-Refund-Idempotency"], "C3T-full-v2-pay_Fixture");
     return Response.json(refund);
   });
   assert.deepEqual(await refundSandboxBalance(order, keys), { refund_id: refund.id, amount_minor: 39900, status: "processed", mode: "test" });
@@ -82,4 +84,33 @@ test("ambiguous network failure is checked against provider state before retryin
 test("a conflicting refund response is not treated as success", async t => {
   mock(t, async () => Response.json({ ...refund, amount: 59900 }));
   await assert.rejects(refundSandboxBalance(order, keys), /could not be verified/);
+});
+
+test("provider rejection explains the operation without exposing credentials", async t => {
+  mock(t, async () => Response.json({ error: { description: "Refund rejected " + keys.id + " " + keys.secret } }, { status: 400 }));
+  await assert.rejects(refundSandboxBalance(order, keys), error => {
+    assert.match(error.message, /HTTP 400/);
+    assert(!error.message.includes(keys.secret) && !error.message.includes(keys.id));
+    return true;
+  });
+});
+
+test("controlled HTTP retries contain only verified provider references and identical valid HMACs", async t => {
+  mock(t, async () => assert.fail("Replay must not create a payment or refund"));
+  const messages = [];
+  const result = await replaySandboxEvents(order, keys, async (raw, signature) => {
+    assert.equal(signature, createHmac("sha256", keys.webhook).update(raw).digest("hex"));
+    messages.push(raw); return 200;
+  });
+  assert.equal(result.source, "controlled_signed_http_replay");
+  assert.equal(messages.length, 4);
+  assert.equal(messages[0], messages[1]);assert.equal(messages[2], messages[3]);
+  assert.equal(JSON.parse(messages[0]).payload.payment_link.entity.id, link.id);
+  assert.equal(JSON.parse(messages[2]).payload.refund.entity.id, refund.id);
+  assert(!messages.some(message => message.includes(keys.secret) || message.includes(keys.webhook)));
+});
+
+test("failed HTTP retry checks do not claim success", async t => {
+  mock(t, async () => assert.fail("Unexpected refund"));
+  await assert.rejects(replaySandboxEvents(order, keys, async () => 401), /retry check failed/);
 });

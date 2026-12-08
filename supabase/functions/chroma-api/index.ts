@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { handleGatewayEvent, openPayment, paymentKeys, refundSandboxBalance, webhookSecret } from "./payments.ts";
+import { handleGatewayEvent, openPayment, paymentKeys, refundSandboxBalance, replaySandboxEvents, webhookSecret } from "./payments.ts";
 import type { PaymentMode } from "./payments.ts";
 import { Invalid } from "./errors.ts";
 import { commercialOperation } from "./commercial.ts";
@@ -525,7 +525,7 @@ Deno.serve(async (req) => {
       return json({ id });
     }
     if (!auth.admin) throw new Invalid("Administrator MFA required", 403);
-    if (action === "test-refund") {
+    if (action === "test-refund" || action === "test-webhook-replay") {
       const keys = gatewayKeys();
       if (!keys || keys.mode === "live" || await rpc("gateway_live_enabled", {}))
         throw new Invalid("Refund testing requires disabled live payments and Test Mode credentials.", 409);
@@ -534,7 +534,15 @@ Deno.serve(async (req) => {
       const snapshot = order.commercial_snapshot;
       if (!snapshot || snapshot.mode !== "test" || snapshot.controlled_fixture !== true || snapshot.normal_checkout_accepted !== false)
         throw new Invalid("Only explicitly marked QA orders support this Test Mode operation.", 409);
-      return json(await refundSandboxBalance(order, keys));
+      if (action === "test-refund") return json(await refundSandboxBalance(order, keys));
+      return json(await replaySandboxEvents(order, keys, async (raw, signature) => {
+        const response = await fetch(new URL("/functions/v1/chroma-api/razorpay-webhook", url), {
+          method: "POST", redirect: "error", signal: AbortSignal.timeout(20000),
+          headers: { "Content-Type": "application/json", "x-razorpay-signature": signature }, body: raw,
+        });
+        await response.body?.cancel();
+        return response.status;
+      }));
     }
     if (action === "refresh-seo") return json({ seo: await refreshSEO() });
     if (action === "estimate") {
