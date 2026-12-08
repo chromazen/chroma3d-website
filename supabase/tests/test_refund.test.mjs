@@ -114,3 +114,23 @@ test("failed HTTP retry checks do not claim success", async t => {
   mock(t, async () => assert.fail("Unexpected refund"));
   await assert.rejects(replaySandboxEvents(order, keys, async () => 401), /retry check failed/);
 });
+
+test("provider throttling preserves HTTP 429 and Retry-After without automatically retrying a refund", async t => {
+  let posts = 0;
+  mock(t, async () => { posts++; return Response.json({ error: { description: "Too many requests" } }, { status: 429, headers: { "Retry-After": "90" } }); });
+  await assert.rejects(refundSandboxBalance(order, keys), error => {
+    assert.equal(error.status, 429);assert.equal(error.retryAfterSeconds, 90);
+    assert.match(error.message, /Retry after 90 seconds/);return true;
+  });
+  assert.equal(posts, 1);
+});
+
+test("invalid or absent provider cooldowns do not invent a retry deadline", async t => {
+  for (const value of [undefined, "not-a-date", "-5"]) {
+    mock(t, async () => new Response(null, { status: 429, headers: value ? { "Retry-After": value } : {} }));
+    await assert.rejects(refundSandboxBalance(order, keys), error => {
+      assert.equal(error.status, 429);assert.equal(error.retryAfterSeconds, undefined);return true;
+    });
+    t.mock.restoreAll();
+  }
+});

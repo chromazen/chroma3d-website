@@ -50,6 +50,13 @@ async function api<T>(keys: Keys, path: string, body?: object, headers: Record<s
     body: body && JSON.stringify(body),
   });
   if (!result.ok) {
+    if (result.status === 429) {
+      const value = result.headers.get("Retry-After")?.trim();
+      const seconds = value ? (/^[0-9]+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000)) : NaN;
+      const retry = Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 31536000 ? seconds : undefined;
+      await result.body?.cancel();
+      throw new Invalid("Razorpay rate limit reached. " + (retry == null ? "Wait before retrying; no refund success has been confirmed." : "Retry after " + retry + " seconds. No refund success has been confirmed."), 429, retry);
+    }
     if (diagnostic) {
       const error = await result.json().catch(() => null);
       const description = typeof error?.error?.description === "string" ? error.error.description : "Request rejected";

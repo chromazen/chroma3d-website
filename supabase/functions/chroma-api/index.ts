@@ -682,12 +682,18 @@ Deno.serve(async (req) => {
     throw new Invalid("Unknown action");
   } catch (error) {
     const e = error as Error;
-    return json(
+    const response = json(
       {
         error:
           e instanceof Invalid ? e.message : "Unable to process this request",
+        ...(e instanceof Invalid && e.retryAfterSeconds != null ? { retry_after_seconds: e.retryAfterSeconds } : {}),
       },
       e instanceof Invalid ? e.status : 400,
     );
+    if (e instanceof Invalid && e.retryAfterSeconds != null) {
+      response.headers.set("Retry-After", String(e.retryAfterSeconds));
+      response.headers.set("Access-Control-Expose-Headers", "Retry-After");
+    }
+    return response;
   }
 });
