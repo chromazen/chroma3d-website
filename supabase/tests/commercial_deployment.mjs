@@ -14,7 +14,8 @@ const paths = [
   "/returns",
   "/licence",
   "/shop/mahalakshmi",
-  "/shop/adiyogi",
+  "/shop/lakshmi-narasimha",
+  "/shop/venkateshwara",
   "/shop/bhuvaneshwari",
   "/shop/ram-darbar",
 ];
@@ -39,6 +40,10 @@ for (const path of paths) {
   }
 }
 const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
+assert(sitemap.includes("https://www.chroma3d.in/shop/lakshmi-narasimha"));
+assert(sitemap.includes("https://www.chroma3d.in/shop/venkateshwara"));
+assert(!sitemap.includes("/shop/adiyogi"));
+assert.equal((await fetch(origin + "/shop/adiyogi")).status, 404);
 assert(sitemap.includes("https://www.chroma3d.in/contact"));
 assert(!sitemap.includes("/privacy-policy"));
 const robots = await (await fetch(origin + "/robots.txt")).text();
