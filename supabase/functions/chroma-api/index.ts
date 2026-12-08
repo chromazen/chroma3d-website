@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { handleGatewayEvent, openPayment, paymentKeys, webhookSecret } from "./payments.ts";
+import { handleGatewayEvent, openPayment, paymentKeys, refundSandboxBalance, webhookSecret } from "./payments.ts";
 import type { PaymentMode } from "./payments.ts";
 import { Invalid } from "./errors.ts";
 import { commercialOperation } from "./commercial.ts";
@@ -339,6 +339,16 @@ Deno.serve(async (req) => {
     const { data, files } = await readInput(req);
     requireValue(data && typeof data === "object", "Invalid request");
     const action = data.action;
+    if (action === "account-order-states") {
+      if (!auth.user) throw new Invalid("Sign in required", 403);
+      requireValue(Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= 10, "Choose up to ten orders");
+      const ids = [...new Set(data.ids.map(uuid))];
+      const rows = checked(await db.from("orders").select("id").eq("owner_id", auth.user).in("id", ids));
+      return json(await Promise.all(rows.map(async order => ({ id: order.id,
+        ...await rpc("gateway_order_state", { p_order_id: order.id }),
+        test_payment_received: await rpc("has_test_payment_capture", { p_order_id: order.id }),
+      }))));
+    }
     if (action === "receipt") return json(await receiptOperation(data, {
       db, user: auth.user, admin: auth.admin, network: await digest(ip),
       secret: Deno.env.get("CHROMA_RECEIPT_RECOVERY_KEY"), rate,
@@ -515,6 +525,17 @@ Deno.serve(async (req) => {
       return json({ id });
     }
     if (!auth.admin) throw new Invalid("Administrator MFA required", 403);
+    if (action === "test-refund") {
+      const keys = gatewayKeys();
+      if (!keys || keys.mode === "live" || await rpc("gateway_live_enabled", {}))
+        throw new Invalid("Refund testing requires disabled live payments and Test Mode credentials.", 409);
+      await rate("test-refund:" + auth.user, 10);
+      const order = await owned("orders", uuid(data.id), auth, undefined);
+      const snapshot = order.commercial_snapshot;
+      if (!snapshot || snapshot.mode !== "test" || snapshot.controlled_fixture !== true || snapshot.normal_checkout_accepted !== false)
+        throw new Invalid("Only explicitly marked QA orders support this Test Mode operation.", 409);
+      return json(await refundSandboxBalance(order, keys));
+    }
     if (action === "refresh-seo") return json({ seo: await refreshSEO() });
     if (action === "estimate") {
       requireValue(

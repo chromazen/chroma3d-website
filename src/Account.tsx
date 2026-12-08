@@ -103,6 +103,15 @@ function Records({ owner, section }: { owner: string; section: Section }) {
           status: r.payment_status === "refunded" ? "Refunded" : r.payment_status === "partially_refunded" ? "Partially refunded" :
             r.status === "cancelled" ? "Cancelled" : r.payment_status === "unpaid" ? "Awaiting payment" : r.status,
           date: r.created_at, total: r.total_minor }));
+        if (section === "Orders" && entries.length) {
+          const states = await operation<{ id: string; test_payment_received: boolean; test_refunded_minor: number }[]>({
+            action: "account-order-states", ids: entries.slice(0, size).map(entry => entry.id),
+          });
+          entries = entries.map(entry => {
+            const state = states.find(state => state.id === entry.id);
+            return { ...entry, status: testPaymentLabel(entry.status, state?.test_payment_received, state?.test_refunded_minor ?? 0, entry.total ?? 0) };
+          });
+        }
         if (section === "Downloads") {
           downloads = (await Promise.all(entries.slice(0,size).map(async entry => {
             const detail = await operation<{ downloads: { id: string; filename: string }[] }>({ action: "read", kind: "order", id: entry.id });
@@ -169,3 +178,4 @@ export default function Account({ session }: { session: Session | null | undefin
       </>}
   </main>;
 }
+import { testPaymentLabel } from "./paymentStatus";

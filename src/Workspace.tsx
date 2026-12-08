@@ -14,6 +14,7 @@ import {
 import { db, operation, receipts, remember, type Receipt } from "./backend";
 import { downloadReceipt, parseReceipt } from "./requestReceipt";
 import { GuestAccessState, GuestReceiptAdmin, ReceiptRecovery } from "./GuestReceipt";
+import { testPaymentLabel } from "./paymentStatus";
 type Kind = Receipt["kind"];
 type Target = { id: string; kind: Kind; receipt?: string };
 type QueueEntry = Target & {
@@ -234,13 +235,25 @@ export function RecordDetail({
       ))}
       {r.total_minor != null && (
         <p>
-          Order total {money(r.total_minor)} · {r.test_payment_received ? "Paid (Test Mode)" : r.payment_status}
+          Order total {money(r.total_minor)} · {testPaymentLabel(r.payment_status ?? "", r.test_payment_received, Number(r.test_refunded_minor ?? 0), Number(r.total_minor))}
         </p>
       )}
       {r.test_payment_received && r.payment_status === "unpaid" && (
         <p role="status">Test payment received. No money was collected. STL downloads require a verified purchase.</p>
       )}
       {Number(r.test_refunded_minor) > 0 && <p role="status">Test refund recorded · ₹{Number(r.test_refunded_minor) / 100}. No real money was refunded.</p>}
+      {admin && kind === "order" && r.payment_mode === "test" && r.test_payment_received &&
+        r.commercial_snapshot?.controlled_fixture === true && Number(r.test_refunded_minor ?? 0) < Number(r.total_minor) && (
+        <div className="form-stack">
+          <p>Controlled QA order only. Refund the remaining simulated balance through Razorpay. No real money is refunded.</p>
+          <button disabled={busy} onClick={() => run(async () => {
+            const result = await operation<{ already_refunded?: boolean; amount_minor?: number }>({ action: "test-refund", id });
+            setMessage(result.already_refunded ? "Razorpay already reports a full test refund. Refresh to check webhook processing." :
+              "Test refund requested. The verified webhook will update the order and send its notification.");
+            setVersion(v => v + 1);
+          })}>Refund remaining Test Mode balance</button>
+        </div>
+      )}
       {r.review_required && <p role="status">A captured payment needs studio review before fulfilment or downloads.</p>}
       {r.payment_status === "refunded" && <p role="status">Payment refunded. New download links are unavailable for this order.</p>}
       {!admin && kind === "order" && (r.payment_available ?? r.test_checkout_enabled) && !(r.payment_mode !== "live" && r.test_payment_received) &&

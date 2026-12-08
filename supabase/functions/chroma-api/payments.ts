@@ -43,10 +43,10 @@ export function webhookSecret(get: (name: string) => string | undefined) {
   return undefined;
 }
 
-async function api<T>(keys: Keys, path: string, body?: object): Promise<T> {
+async function api<T>(keys: Keys, path: string, body?: object, headers: Record<string, string> = {}): Promise<T> {
   const result = await fetch("https://api.razorpay.com/v1" + path, {
     method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(12000),
-    headers: { Authorization: "Basic " + btoa(keys.id + ":" + keys.secret), "Content-Type": "application/json" },
+    headers: { Authorization: "Basic " + btoa(keys.id + ":" + keys.secret), "Content-Type": "application/json", ...headers },
     body: body && JSON.stringify(body),
   });
   if (!result.ok) throw new Invalid("Razorpay checkout is unavailable. Retry from your saved order.", 502);
@@ -70,6 +70,39 @@ async function settle(link: Link, keys: Keys, capture: Capture) {
 export async function openSandboxPayment(order: Order, keys: Keys, capture: Capture) {
   if (modeOf(keys) !== "test") throw new Invalid("This checkout requires Test Mode.", 409);
   return openPayment(order, keys, capture);
+}
+
+// Only the authenticated owner can invoke this for explicitly marked QA orders.
+// Refund the remaining sandbox balance, never an amount supplied by the browser.
+export async function refundSandboxBalance(order: Order, keys: Keys) {
+  if (modeOf(keys) !== "test" || !keys.id.startsWith("rzp_test_"))
+    throw new Invalid("Refund testing requires Test Mode credentials.", 409);
+  const found = await api<{ payment_links: Link[] }>(keys, "/payment_links?reference_id=" + encodeURIComponent(reference(order.id, keys)));
+  const link = found.payment_links.find(l => l.reference_id === reference(order.id, keys));
+  if (!link || !linkId.test(link.id) || link.amount !== order.total_minor || link.currency !== order.currency)
+    throw new Invalid("The gateway order does not match the saved test order.", 409);
+  const paid = await api<Link>(keys, "/payment_links/" + link.id);
+  let payment: Payment | undefined;
+  await settle(paid, keys, async (id, captureId, amount, currency) => {
+    if (id !== order.id || amount !== order.total_minor || currency !== order.currency)
+      throw new Invalid("The captured payment does not match the saved test order.", 409);
+    payment = await api<Payment>(keys, "/payments/" + captureId);
+  });
+  if (!payment || payment.id !== paid.payments?.find(p => p.status === "captured" && p.amount === paid.amount)?.payment_id ||
+      payment.amount !== order.total_minor || payment.currency !== "INR" || !payment.captured ||
+      !["captured", "refunded"].includes(payment.status) || !Number.isSafeInteger(payment.amount_refunded) ||
+      payment.amount_refunded < 0 || payment.amount_refunded > payment.amount)
+    throw new Invalid("The captured payment does not match the saved test order.", 409);
+  const amount = payment.amount - payment.amount_refunded;
+  if (amount === 0) return { already_refunded: true, mode: "test" as const };
+  const result = await api<Refund>(keys, "/payments/" + payment.id + "/refund",
+    { amount, speed: "normal", receipt: "C3T-" + order.id },
+    { "X-Refund-Idempotency": "C3T-full-" + payment.id });
+  if (!/^rfnd_[a-zA-Z0-9]+$/.test(result.id) || result.payment_id !== payment.id ||
+      result.amount !== amount || result.currency !== "INR" || !["pending", "processed"].includes(result.status))
+    throw new Invalid("The refund response could not be verified. Check the saved order before retrying.", 502);
+  // Payment/refund records and emails still come from the verified webhook.
+  return { refund_id: result.id, amount_minor: result.amount, status: result.status, mode: "test" as const };
 }
 
 export async function openPayment(order: Order, keys: Keys, capture: Capture) {

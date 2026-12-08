@@ -9,6 +9,17 @@ const row = {
     amount_minor: 1000, customer_account: true, items: [{ name: "<script>bad()</script>", quantity: 1, format: "stl" }] },
 };
 
+test("receipt emails identify their matching form and show a readable India expiry", () => {
+  const message = renderNotification({ ...row, event: "receipt.verification", payload: { ...row.payload,
+    challenge_id: "bc255d37-b695-4e9d-a2ad-3cde99794e65", verification_code: "12345678",
+    challenge_expires_at: "2026-12-08T09:30:06Z",
+  } }, true);
+  assert.match(message.text, /Verification request: bc255d37/);
+  assert.match(message.text, /form showing this same identifier/);
+  assert.match(message.text, /3:00:06\s*pm/i);
+  assert(!message.text.includes("T09:30:06"));
+});
+
 test("test emails have fixed recipients, safe HTML, an account link and a stable message identity", () => {
   const first = renderNotification(row, true);
   assert.match(first.subject, /^\[TEST\]/);
