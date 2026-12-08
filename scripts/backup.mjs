@@ -150,7 +150,10 @@ async function exportBackup(directory) {
     PGSSLMODE: "require",
   };
   // Credentials stay in the child environment, never in command arguments or output.
-  const child = spawn("pg_dump", ["-Fc", "--no-owner", "--no-acl"], {
+  const dumpBinary = process.env.CHROMA_BACKUP_PG_DUMP || "pg_dump";
+  if (process.env.CHROMA_BACKUP_PG_DUMP && !isAbsolute(dumpBinary))
+    throw Error("CHROMA_BACKUP_PG_DUMP must be an absolute executable path.");
+  const child = spawn(dumpBinary, ["-Fc", "--no-owner", "--no-acl"], {
     env,
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],

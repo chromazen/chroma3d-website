@@ -111,12 +111,12 @@ Local checks: set `CHROMA_PGLITE_MODULE` as described above and run `node --test
 
 At the Phase 5B checkpoint, independent-connection concurrency was unverified because no local PostgreSQL environment was available. The separately authorized Phase 5C verification below resolves that database-concurrency blocker; the earlier single-engine tests remain labelled accurately. Hosted Auth/Storage/SMTP acceptance still requires separate authorization.
 
-Two older SQL fixtures remain unverified and are not counted as passing:
+At the Phase 5C checkpoint, two older SQL fixtures remained unverified and were not counted as passing:
 
 - `supabase/tests/commercial_operations.sql`: its older print quotation fixture is rejected by the Phase 5 whole-job material/quantity review guard. This same rejection was observed before and after Phase 5B; no approval gate was weakened to make it pass.
 - `supabase/tests/premium_pricing.sql`: its isolated fixture lacks the hashed original model assets required to bind a calibration (`Upload hashed original model files before binding a calibration`). Synthetic catalogue rows alone do not establish that prerequisite.
 
-These fixtures are preserved unchanged. The focused Phase 5 pricing/quantity/quotation suite, commercial configuration and settlement/refund checks are run separately; passing them does not establish that either older fixture passed. The temporary `.codex/phase5b-review/` UI fixture is absent; unrelated existing editor/tooling metadata is excluded from the checkpoint.
+Phase 6 preflight now supplies the complete rollback-only fixture inputs through `supabase/tests/release_regressions.test.mjs`: matching material/quantity/whole-job fields, verified original-source identities, commercial catalogue rows, and the existing synthetic legal fixture. Both older SQL suites now pass locally, including all 17 premium negative cases. Catalogue prices, asset count and launch approval state are verified unchanged after rollback. This does not establish hosted acceptance or approve any production calibration, cost or tax value. See `PHASE6-PREFLIGHT.md` for the current release evidence and remaining prerequisites. The temporary `.codex/phase5b-review/` UI fixture is absent; unrelated existing editor/tooling metadata remains excluded.
 
 ### Phase 5C independent PostgreSQL verification — 22 November 2026
 

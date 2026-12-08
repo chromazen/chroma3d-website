@@ -61,7 +61,8 @@ begin
  if (private.height_estimate(variant,140)->>'material_g')::numeric not between 100 and 200 then raise exception 'Calibration interpolation failed';end if;
  if jsonb_array_length(private.height_estimate(variant,220)->'dimensions')<>4 or private.height_estimate(variant,220)#>>'{dimensions,0,height_mm}'<>'220.000' then raise exception 'Complete-set uniform scaling failed';end if;
  begin perform private.height_estimate(variant,221);raise exception 'Extrapolation accepted';exception when others then if sqlerrm not like 'Height is outside%' then raise;end if;failures:=failures+1;end;
- update private.business_profile set tax_approved=true,shipping_tax_treatment='allocate';
+ -- Reuse the isolated legal fixture from commercial_configuration.sql; never production approval.
+ update private.business_profile set legal_name='ROLLBACK-ONLY QA',gstin='33ABCDE1234F1Z5',address='{"address":"QA only"}',state_code='33',tax_approved=true,shipping_tax_treatment='allocate';
  insert into private.tax_rules(code,category,hsn_sac,rate_bps,price_inclusive,place_basis,effective_from,approved)
  values('QA-P4-rollback','physical','0000',1800,true,'goods_delivery',current_date,true) returning id into rule;
  update private.variant_commercial set tax_rule_id=rule,manual_shipping=false,price_approval='owner_approved' where variant_id=variant;

@@ -36,12 +36,11 @@ export default function Store() {
           </p>
         </div>
         <img
-          src="/adiyogi-store-1440.webp"
-          width={1440}
-          height={1017}
-          srcSet="/adiyogi-store-720.webp 720w, /adiyogi-store-1440.webp 1440w, /adiyogi-store-2880.webp 2880w"
+          src="/lakshmi-narasimha-three-quarter.webp"
+          width={1200}
+          height={1200}
           sizes="(max-width: 740px) 58vw, (max-width: 1780px) 47vw, 840px"
-          alt="Adiyogi in ash grey, seen in three-quarter view"
+          alt="Lakshmi Narasimha, seen in a three-quarter model render"
           fetchPriority="high"
         />
       </header>

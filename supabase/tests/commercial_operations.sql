@@ -112,10 +112,10 @@ begin
  insert into private.tax_rules(code,category,hsn_sac,rate_bps,price_inclusive,place_basis,effective_from,approved)
  values('QA-rollback-printing','printing','0000',1800,true,'recipient_address',current_date,true) returning id into rule;
  insert into public.requests(id,owner_id,kind,name,email,title,specification,status)
- values(print_request,customer,'print','ROLLBACK ONLY','chromazen.zen+customer2@gmail.com','QA private print','{}','review');
+ values(print_request,customer,'print','ROLLBACK ONLY','chromazen.zen+customer2@gmail.com','QA private print','{"material":"PLA","quantity":1}','review');
  perform public.commercial_request_billing(print_request,(select commercial_details->'billing' from public.requests where id=request_id),customer);
  print_quote:=public.commercial_quote_issue(print_request,jsonb_build_object('amount_minor',10000,'tax_rule_id',rule,'reviewed',true,'valid_until',now()+interval '1 day',
- 'terms','QA rollback-only manufacturing terms','shipping_reviewed',true,'production',jsonb_build_object('verified',true,'hours',2,'material_g',100,'mass_includes_waste',false,'package_weight_g',200,'package_longest_mm',100,'evidence','QA rollback-only review')),actor);
+ 'terms','QA rollback-only manufacturing terms','shipping_reviewed',true,'production',jsonb_build_object('material','PLA','quantity',1,'estimate_basis','whole_job','plate_count',1,'verified',true,'hours',2,'material_g',100,'mass_includes_waste',false,'package_weight_g',200,'package_longest_mm',100,'evidence','QA rollback-only whole-job review')),actor);
  if (select engineering_cost->>'target_pretax_minor' from private.request_quotes where id=print_quote)<>'23720' then raise exception 'Print quote did not use premium engineering costs';end if;
  if public.commercial_request_read(print_request)::text like '%engineering_cost%' then raise exception 'Internal manufacturing costs exposed to customer';end if;
  begin

@@ -12,15 +12,15 @@ const selectedWork = [
     height: 720,
   },
   {
-    title: "Adiyogi",
+    title: "Venkateshwara",
     layout: "study",
-    medium: "Digital sculpt",
-    href: "/shop/adiyogi",
-    image: "/adiyogi-store-720.webp",
-    srcSet: "/adiyogi-store-720.webp 720w, /adiyogi-store-1440.webp 1440w",
-    alt: "Three-quarter render of the ash-grey bust, with a crescent moon above the brow.",
-    width: 720,
-    height: 508,
+    medium: "Model render",
+    href: "/shop/venkateshwara",
+    image: "/venkateshwara-three-quarter.webp",
+    srcSet: undefined,
+    alt: "Three-quarter model render of Lord Venkateshwara.",
+    width: 1200,
+    height: 1200,
   },
 ];
 
