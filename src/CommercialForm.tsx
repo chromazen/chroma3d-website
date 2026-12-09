@@ -27,6 +27,8 @@ export function CommercialForm({
   save,
   children,
   submit = "Save reviewed settings",
+  busyText = "Saving…",
+  successText = "Saved.",
   preview,
   groups,
 }: {
@@ -36,6 +38,8 @@ export function CommercialForm({
   save: (value: Row) => Promise<unknown>;
   children?: ReactNode;
   submit?: string;
+  busyText?: string;
+  successText?: string;
   preview?: (value: Row) => Promise<string>;
   groups?: { title: string; keys: string[]; open?: boolean }[];
 }) {
@@ -146,7 +150,7 @@ export function CommercialForm({
             setMessage(await preview(value));
           } else {
             await save(value);
-            setMessage("Saved.");
+            setMessage(successText);
           }
         } catch (error) {
           setMessage((error as Error).message);
@@ -172,7 +176,7 @@ export function CommercialForm({
         </button>
       )}
       <button className="primary" disabled={busy}>
-        {busy ? "Saving…" : submit}
+        {busy ? busyText : submit}
       </button>
       {message && <p role="status">{message}</p>}
     </form>

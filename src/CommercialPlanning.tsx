@@ -38,6 +38,7 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
       </CommercialForm>
       </details>
       <CommercialForm title="Compare a complete job" submit="Calculate planning estimate"
+        busyText="Calculating…" successText="Planning comparison ready. No settings were saved."
         initial={{ packages: 1, packaging: "standard", output_gst_bps: 1800 }}
         fields={[
           { ...f("material_g", "Whole-job sliced filament (g)", "number"), required: true },
