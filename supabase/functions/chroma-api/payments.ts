@@ -111,13 +111,16 @@ async function sandboxPayment(order: Order, keys: Keys) {
     throw new Invalid("The captured payment does not match the saved test order.", 409);
   return { paid, payment };
 }
-export async function refundSandboxBalance(order: Order, keys: Keys) {
+export async function refundSandboxBalance(order: Order, keys: Keys, requestedAmount?: number) {
   const { payment } = await sandboxPayment(order, keys);
-  const amount = payment.amount - payment.amount_refunded;
-  if (amount === 0) return { already_refunded: true, mode: "test" as const };
+  const remaining = payment.amount - payment.amount_refunded;
+  if (remaining === 0) return { already_refunded: true, mode: "test" as const };
+  if (requestedAmount !== undefined && (!Number.isSafeInteger(requestedAmount) || requestedAmount < 1 || requestedAmount > remaining))
+    throw new Invalid("Use a positive Test refund amount within the remaining captured balance.", 409);
+  const amount = requestedAmount ?? remaining;
   const result = await api<Refund>(keys, "/payments/" + payment.id + "/refund",
     { amount, speed: "normal" },
-    { "X-Refund-Idempotency": "C3T-full-v2-" + payment.id }, true);
+    { "X-Refund-Idempotency": requestedAmount === undefined ? "C3T-full-v2-" + payment.id : "C3T-partial-v1-" + payment.id + "-" + amount }, true);
   if (!/^rfnd_[a-zA-Z0-9]+$/.test(result.id) || result.payment_id !== payment.id ||
       result.amount !== amount || result.currency !== "INR" || !["pending", "processed"].includes(result.status))
     throw new Invalid("The refund response could not be verified. Check the saved order before retrying.", 502);

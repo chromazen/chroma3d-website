@@ -534,7 +534,11 @@ Deno.serve(async (req) => {
       const snapshot = order.commercial_snapshot;
       if (!snapshot || snapshot.mode !== "test" || snapshot.controlled_fixture !== true || snapshot.normal_checkout_accepted !== false)
         throw new Invalid("Only explicitly marked QA orders support this Test Mode operation.", 409);
-      if (action === "test-refund") return json(await refundSandboxBalance(order, keys));
+      if (action === "test-refund") {
+        if (data.amount_minor != null && (!Number.isSafeInteger(data.amount_minor) || data.amount_minor < 1))
+          throw new Invalid("Use a positive integer Test refund amount in minor units.", 400);
+        return json(await refundSandboxBalance(order, keys, data.amount_minor ?? undefined));
+      }
       return json(await replaySandboxEvents(order, keys, async (raw, signature) => {
         const response = await fetch(new URL("/functions/v1/chroma-api/razorpay-webhook", url), {
           method: "POST", redirect: "error", signal: AbortSignal.timeout(20000),

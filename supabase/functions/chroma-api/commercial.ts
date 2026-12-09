@@ -41,11 +41,14 @@ export async function commercialOperation(data: Record<string, unknown>, context
     return { id: await call("commercial_contact", { p_id: uuid(data.id), p_name: field(data.name, 100, "name"),
       p_email: field(data.email, 254, "email"), p_message: field(data.message, 3000, "message") }) };
   }
-  if (["request", "billing", "accept-quote", "service-order"].includes(command)) {
+  if (["request", "billing", "accept-quote", "decline-quote", "service-order"].includes(command)) {
     const id = uuid(data.id);
     await context.ownRequest(id, data.receipt);
     if (command === "request") return call("commercial_request_read", { p_id: id });
     if (command === "billing") return call("commercial_request_billing", { p_id: id, p_billing: data.billing, p_actor: user });
+    if (command === "decline-quote") return call("commercial_quote_decline", {
+      p_id: id, p_quote: uuid(data.quote_id), p_actor: user, p_reason: field(data.reason, 1000, "quotation changes"),
+    });
     if (command === "accept-quote") return call("commercial_quote_accept", {
       p_id: id, p_quote: uuid(data.quote_id), p_actor: user, p_terms: uuid(data.terms_id),
     });

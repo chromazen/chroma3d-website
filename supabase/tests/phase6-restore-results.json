@@ -1,0 +1,32 @@
+{
+  "project": "mbilemzzpoxdwujyswfk",
+  "kind": "isolated_native_application_restore",
+  "started_at": "2026-12-09T09:58:35.983Z",
+  "external_io_disabled": true,
+  "application_database_restored": true,
+  "hosted_supabase_platform_equivalence": false,
+  "limitations": [
+    "Auth, Storage HTTP, SMTP, Cron, Realtime and Vault runtime are not recreated. Platform HTTP/Cron/Vault entrypoints are inert. Encrypted source backup remains intact."
+  ],
+  "backup_created_at": "2026-12-09T09:23:30.541Z",
+  "storage_objects_verified": 41,
+  "storage_bytes_verified": 255336326,
+  "postgresql_version": "postgres (PostgreSQL) 17.12",
+  "tables_verified": 82,
+  "rows_verified": 542,
+  "restored_migration_count": 31,
+  "public_rls_enabled": true,
+  "forward_migrations_applied": [
+    "20261209091806_contribution_margin_review_threshold.sql",
+    "20261209093504_isolated_synthetic_download_acceptance.sql",
+    "20261209094352_customer_quotation_decline.sql",
+    "20261209094934_catalogue_worker_dispatch.sql"
+  ],
+  "resulting_migration_count": 35,
+  "forward_preserves_closed_gates": true,
+  "archive_sha256": "0100e66ce7cb7bced5cb90d09cb3555e76390bc45ae84852e89e662548ee4006",
+  "shutdown_clean": true,
+  "port_closed": true,
+  "disposable_plaintext_removed": true,
+  "completed_at": "2026-12-09T09:59:00.959Z"
+}

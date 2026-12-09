@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import nodemailer from "npm:nodemailer@10.4.0";
 import { deliveryFailure, renderQueuedNotification } from "./messages.ts";
 import type { Notification } from "./messages.ts";
+import { dispatchCatalogue } from "./catalogue.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
@@ -69,7 +70,8 @@ Deno.serve(async req => {
     if (scheduled && action !== "run") return json({ error: "Owner action required" }, 403);
     const settings = await rpc<{ enabled: boolean; test_mode: boolean }>("notification_delivery_settings");
     if (action === "status") return json(settings);
-    if (action !== "setup" && !settings.enabled) return json({ paused: true });
+    const catalogue = action === "run" ? await dispatchCatalogue(rpc) : { state: "idle" };
+    if (action !== "setup" && !settings.enabled) return json({ paused: true, catalogue });
     const password = Deno.env.get("CHROMA_SMTP_PASSWORD");
     if (!password) return json({ error: "CHROMA_SMTP_PASSWORD is required" }, 503);
     transport = nodemailer.createTransport({
@@ -109,7 +111,7 @@ Deno.serve(async req => {
       await finish(row, "delivered");
       delivered++;
     }
-    return json({ delivered, deferred, test_mode: settings.test_mode });
+    return json({ delivered, deferred, test_mode: settings.test_mode, catalogue });
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (code === "EAUTH") await db.rpc("pause_notification_delivery");

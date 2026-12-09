@@ -39,6 +39,8 @@ const titles: Record<string, string> = {
   "studio.quotation_issued": "Project quotation ready for review",
   "print.quotation_accepted": "Print quotation accepted",
   "studio.quotation_accepted": "Project quotation accepted",
+  "print.quotation_declined": "Print quotation changes requested",
+  "studio.quotation_declined": "Project quotation changes requested",
   "production.changed": "Manufacturing update",
   "dispatch.sent": "Your order has been dispatched",
   "dispatch.delivered": "Delivery recorded",

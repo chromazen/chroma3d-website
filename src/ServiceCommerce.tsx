@@ -45,6 +45,7 @@ export default function ServiceCommerce({
     [links, setLinks] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false);
   const [ack, setAck] = useState("");
+  const [declineReason, setDeclineReason] = useState("");
   const { id, receipt } = target;
   const material = String(specification.material || "").trim().toUpperCase();
   function production(v: Row) {
@@ -176,6 +177,14 @@ export default function ServiceCommerce({
                       >
                         Accept quotation
                       </button>
+                      <details>
+                        <summary>Need a different quotation?</summary>
+                        <label>Changes requested<textarea value={declineReason} onChange={e => setDeclineReason(e.target.value)} minLength={5} maxLength={1000} /></label>
+                        <button disabled={busy || declineReason.trim().length < 5} onClick={() => run(() => commercial("decline-quote", {
+                          id, receipt, quote_id: q.id, reason: declineReason.trim(),
+                        }))}>Decline and request changes</button>
+                        <p>This withdraws the unaccepted offer for review. It does not cancel a paid order or issue a refund.</p>
+                      </details>
                     </>
                   )}
                 {q.milestones?.map((m) => (

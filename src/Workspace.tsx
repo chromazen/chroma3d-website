@@ -1,5 +1,5 @@
 import ServiceCommerce from "./ServiceCommerce";
-import { commercial, money, type Row } from "./commercial";
+import { commercial, money, minor, type Row } from "./commercial";
 import FinancialDocument from "./FinancialDocument";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -102,6 +102,7 @@ export function RecordDetail({
   const [link, setLink] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState("");
   const [financialDocument, setFinancialDocument] = useState<Row>();
+  const [testRefundAmount, setTestRefundAmount] = useState("");
   const [view, setView] = useState("overview");
   const panelId = useId();
   const { id, kind, receipt } = target;
@@ -236,13 +237,18 @@ export function RecordDetail({
         </p>
       )}
       {r.test_payment_received && r.payment_status === "unpaid" && (
-        <p role="status">Test payment received. No money was collected. STL downloads require a verified purchase.</p>
+        <p role="status">Test payment received. No money was collected. {detail.downloads?.length ? "Only the registered synthetic QA file is available below. Purchased store STL files remain locked." : "Purchased STL files require a verified purchase."}</p>
       )}
       {Number(r.test_refunded_minor) > 0 && <p role="status">Test refund recorded · ₹{Number(r.test_refunded_minor) / 100}. No real money was refunded.</p>}
       {admin && kind === "order" && r.payment_mode === "test" && r.test_payment_received &&
         r.commercial_snapshot?.controlled_fixture === true && Number(r.test_refunded_minor ?? 0) < Number(r.total_minor) && (
         <div className="form-stack">
           <p>Controlled QA order only. Refund the remaining simulated balance through Razorpay. No real money is refunded.</p>
+          <label>Partial Test refund amount (₹)<input type="number" min="0.01" step="0.01" value={testRefundAmount} onChange={e => setTestRefundAmount(e.target.value)} /></label>
+          <button disabled={busy || !testRefundAmount} onClick={() => run(async () => {
+            const result = await operation<{ amount_minor?: number; already_refunded?: boolean }>({ action: "test-refund", id, amount_minor: minor(testRefundAmount) });
+            setMessage(result.already_refunded ? "Already fully refunded in Test Mode." : "Partial Test refund requested. Refresh after the verified refund webhook arrives.");
+          })}>Refund this Test amount</button>
           <button disabled={busy} onClick={() => run(async () => {
             const result = await operation<{ already_refunded?: boolean; amount_minor?: number }>({ action: "test-refund", id });
             setMessage(result.already_refunded ? "Razorpay already reports a full test refund. Refresh to check webhook processing." :

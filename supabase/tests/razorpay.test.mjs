@@ -15,6 +15,28 @@ const event = new TextEncoder().encode(JSON.stringify({ event: "payment_link.pai
 const signature = createHmac("sha256", keys.webhook).update(event).digest("hex");
 const noCapture = async () => assert.fail("unexpected capture");
 
+test("controlled partial Test refunds validate amount and use a stable provider idempotency key", async t => {
+  const { refundSandboxBalance } = await import("../functions/chroma-api/payments.ts");
+  const posts = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (String(url).endsWith("/refund")) {
+      posts.push({ body: JSON.parse(init.body), key: init.headers["X-Refund-Idempotency"] });
+      return Response.json({ id: "rfnd_PartialFixture", payment_id: capturedPayment.id,
+        amount: posts.at(-1).body.amount, currency: "INR", status: "processed" });
+    }
+    return Response.json(String(url).includes("payment_links?reference_id=") ? { payment_links: [paid] } : String(url).includes("/payments/") ? capturedPayment : paid);
+  });
+  await refundSandboxBalance(order, keys, 2000);
+  await refundSandboxBalance(order, keys, 2000);
+  assert.equal(posts.length, 2);
+  assert.equal(posts[0].body.amount, 2000);
+  assert.equal(posts[0].key, posts[1].key);
+  assert.match(posts[0].key, /^C3T-partial-v1-/);
+  await assert.rejects(refundSandboxBalance(order, keys, 0), /positive Test refund/);
+  await assert.rejects(refundSandboxBalance(order, keys, link.amount + 1), /remaining captured/);
+  assert.equal(posts.length, 2);
+});
+
 test("only fully configured test keys are accepted", () => {
   assert.equal(sandboxKeys(() => undefined), null);
   assert.equal(sandboxKeys(() => "rzp_live_fixture"), null);
