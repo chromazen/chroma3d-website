@@ -14,7 +14,7 @@ test('Phase 6 proposed commercial inputs, financial arithmetic and approval isol
     try { await assert.rejects(db.query(sql, args), pattern); } finally { await db.exec('rollback to savepoint expected_failure'); }
   };
   try {
-    assert.equal(files.length, 31);
+    assert.equal(files.length, 32);
     await db.exec(await readFile(new URL('../../scripts/phase6-catalogue.sql', import.meta.url), 'utf8'));
     await db.exec(`insert into public.products(slug,name,description,category_id) select 'ram-darbar','Ram Darbar QA','Synthetic fixture',id from public.categories limit 1;
      insert into public.variants(product_id,format,sku,price_minor) select id,'print','QA-RAM-P',0 from public.products where slug='ram-darbar';
@@ -27,7 +27,7 @@ test('Phase 6 proposed commercial inputs, financial arithmetic and approval isol
     const drafts = await readFile(new URL('../../scripts/phase6-policy-drafts.sql', import.meta.url), 'utf8');
     await db.exec(config); await db.exec(drafts);
     const actor = await value('select user_id as value from private.admin_members');
-    await t.test('all 31 migrations replay and configuration preserves every effective price and gate', async () => {
+    await t.test('all 32 migrations replay and configuration preserves every effective price and gate', async () => {
       assert.deepEqual(await baseline(), before);
       const c = await value('select planning_defaults as value from private.commerce_settings');
       assert.equal(c.production_approved, false); assert.equal(c.target_margin_bps, 4000);
@@ -59,10 +59,13 @@ test('Phase 6 proposed commercial inputs, financial arithmetic and approval isol
       const r = await cost(job);
       assert.deepEqual(r.components,{ material:10000,machine:6000,labour:7500,finishing:5000,packaging:7500,overhead:5000,contingency:1600 });
       assert.equal(r.base_cost_minor,42600);assert.equal(r.target_pretax_minor,71000);assert.equal(r.provisional,true);assert.equal(r.payable,false);
+      assert.equal(r.contribution_variable_cost_minor,31927);assert.equal(r.contribution_reference_pretax_minor,53212);
+      assert.equal(r.premium_engine,'retained_80_100_markup');assert.equal(r.contribution_review_complete,false);
       const multi = await cost({...job,packages:3});assert.equal(multi.components.material,10000);assert.equal(multi.components.machine,6000);assert.equal(multi.components.overhead,5000);assert.equal(multi.components.packaging,22500);
       assert.equal((await cost({...job,sliced_contingency_included:true})).components.contingency,0);
       const low=await cost({...job,reference_price_minor:59000,output_gst_bps:1800});
       assert.equal(low.reference_revenue_ex_gst_minor,50000);assert.equal(low.price_review_required,true);
+      assert.equal(low.reference_contribution_margin_bps,3614.6);assert.equal(low.contribution_review_required,true);
       assert.deepEqual(await baseline(),before);
     });
     await t.test('gateway fees solve gross-margin equation on GST-inclusive receipt with explicit ITC', async () => {

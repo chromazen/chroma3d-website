@@ -13,7 +13,8 @@ begin
  "labour_minor_per_hour":15000,"finishing_minor_per_hour":15000,"packaging_minor":{"standard":7500,"large":10000,"set":15000},
  "overhead_minor_per_order":5000,"contingency_bps":1000,"target_margin_bps":4000,"gateway_fee_bps":200,"gateway_fee_gst_bps":1800,
  "gateway_fee_verified":false,"international":false,"cod":false,"free_shipping":false,"discounts":false,
- "pricing_reconciliation":"Preserve Phase 4 premium markup and approved catalogue prices. The 40% margin is a separate planning comparison; it does not activate quotations.",
+ "pricing_reconciliation":"Owner confirmed: retain Phase 4 premium 80–100% markup. The 40% minimum contribution threshold reviews variable expenses separately and never changes prices or activates quotations.",
+ "contribution_threshold_bps":4000,"contribution_cost_classification_status":"proposed; actual variable expenses require review",
  "standard_print_dispatch_business_days":[3,7],"complex_print_dispatch_business_days":[7,14],"grievance_officer":"pending owner designation"}';
  if (select planning_defaults='{}' from private.commerce_settings where singleton) then
   perform public.commercial_configure('planning_defaults',defaults,actor,'Record owner-supplied proposed operating defaults; no production approval');

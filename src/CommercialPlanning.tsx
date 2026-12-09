@@ -16,8 +16,8 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
     <summary>Proposed launch settings · testing and owner review</summary>
     <p>These inputs are proposals, separate from production approvals. Saving them does not set store prices, approve GST or licensing, enable a PIN code, or activate payments.</p>
     <details>
-      <summary>Manufacturing assumptions and margin comparison</summary>
-      <p>The existing premium pricing system is retained. The 40% gross-margin comparison below is a planning tool, not a binding quotation. Machine hours are not active labour hours.</p>
+      <summary>Manufacturing assumptions and contribution review</summary>
+      <p>Premium pricing retains its approved 80–100% markup. The separate 40% contribution threshold reviews revenue after variable expenses; it never replaces premium pricing or changes an edition price. Machine hours are not active labour hours.</p>
       <details><summary>Review or edit proposed operating rates</summary>
       <CommercialForm title="Proposed operating rates" initial={{ ...defaults,
         standard: packaging.standard, large: packaging.large, set: packaging.set }}
@@ -48,7 +48,7 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
             { value: "standard", label: "Single statue" }, { value: "large", label: "Large statue" }, { value: "set", label: "Complete set" }], required: true },
           { ...f("packages", "Packages for this whole job", "number"), required: true },
           f("sliced_contingency_included", "Slice already includes the full waste/reprint contingency", "checkbox"),
-          f("include_gateway_fee", "Include provisional gateway fee in target margin", "checkbox"),
+          f("include_gateway_fee", "Include provisional gateway expenses in the comparison", "checkbox"),
           f("output_gst_bps", "Working output GST (%)", "percent"),
           f("reference_price_minor", "Optional GST-inclusive revenue for this whole job (₹)", "money"),
           f("fee_gst_recoverable", "Accountant permits recovery of GST on the gateway fee", "checkbox"),
@@ -58,10 +58,12 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
         <dl className="readiness-list">
           {Object.entries(result.components as Row).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{money(value)}</dd></div>)}
           <div><dt>Gateway fee allocation</dt><dd>{money(result.gateway_fee_minor)}</dd></div>
-          <div><dt>Target price before GST</dt><dd>{money(result.target_pretax_minor)}</dd></div>
+          <div><dt>Allocated-cost reference before GST</dt><dd>{money(result.target_pretax_minor)}</dd></div>
+          <div><dt>Proposed variable expenses</dt><dd>{money(result.contribution_variable_cost_minor)}</dd></div>
+          <div><dt>40% contribution review reference before GST</dt><dd>{money(result.contribution_reference_pretax_minor)}</dd></div>
         </dl>
-        <p>The 40% margin uses revenue excluding output GST. This estimate does not modify any edition price.</p>
-        {result.reference_margin_bps != null && <p><strong>{result.price_review_required ? "Margin below target — owner review required." : "Planning margin meets the target."}</strong> Margin at the comparison price: {(Number(result.reference_margin_bps) / 100).toFixed(2)}%. No price was changed.</p>}
+        <p>Contribution uses revenue excluding output GST. Proposed variable expenses exclude depreciation and general overhead; those remain in the allocated-cost reference. Actual expense classification and merchant fees need review. {result.gateway_expenses_included ? "Provisional gateway expenses are included." : "Gateway expenses are excluded, so this is an incomplete contribution comparison."}</p>
+        {result.reference_contribution_margin_bps != null && <p><strong>{result.contribution_review_required ? "Below the 40% contribution threshold — review required." : "Provisional contribution comparison meets the 40% threshold."}</strong> Contribution at the comparison price: {(Number(result.reference_contribution_margin_bps) / 100).toFixed(2)}%. This is not commercial approval. No price was changed.</p>}
       </div>}
     </details>
     <details>
