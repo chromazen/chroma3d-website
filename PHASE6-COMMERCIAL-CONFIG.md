@@ -1,6 +1,6 @@
 # Phase 6 commercial configuration — 9 December 2026
 
-Implementation of the owner's decision sheet dated 8 December 2026. Proposed inputs are not production approvals. No real payment, customer notification, public policy, official-domain change or new frontend/Edge deployment was made.
+Implementation of the owner's decision sheet dated 8 December 2026 and subsequent premium-pricing clarification. Proposed inputs are not production approvals. The matching frontend and Edge Functions have now been released **only to testing**; authorized QA emails and simulated Razorpay payments are distinct from real customer transactions. The official domain and production approvals are unchanged. Current release/test evidence: [PHASE6-PREFLIGHT.md](PHASE6-PREFLIGHT.md#current-technical-release).
 
 ## Configuration
 
@@ -36,6 +36,8 @@ The two older manufacturing-review and premium-calibration regression fixtures n
 
 ## Executed verification
 
+**Latest technical verification:** 36 local/hosted migrations; application `5f785a0e9c69baebad10b1c9128af2749d7e142a`, API v32, notification worker v8, stable testing deployment `dpl_82cjS5cEtghYtA5EeiGLwubQZbju`. All 83 focused regressions, 36-migration print-pricing replay, both formerly incomplete SQL groups, TypeScript, Edge checks and build pass. Hosted rollback-only physical checkout/GST/shipping/print/studio/queue assertions preserve genuine prices and approvals. An actual ₹100 sandbox capture granted only a registered 284-byte synthetic STL; authorized download matched its SHA-256. No genuine inventory was repriced or unlocked through Test Mode. Detailed fresh versus historical browser/provider results, restore limitations and pending private acceptance are recorded in the preflight. The earlier execution record below is retained for provenance.
+
 - **14/14** new proposal tests: 31-migration clean replay, margin/fee rounding, whole-job allocations, bands/volumetrics, authoritative cart totals, rights/approval gates, proposal status revision, price preservation, idempotency and private policy/configuration access. The premium regression also checks dynamic-height parcel denial.
 - **52/52** lifecycle/access, payment signature/exception, email and backup regressions. Delivery/provider APIs are mocked; no new SMTP delivery or Razorpay transaction is claimed.
 - `print_pricing.test.mjs`: material/quantity, changed/expired quotations, payment gates and isolation passed. `release_regressions.test.mjs`: both commercial/manufacturing-review and premium-calibration groups passed with rollback preservation.
@@ -46,14 +48,14 @@ The two older manufacturing-review and premium-calibration regression fixtures n
 
 ## Release status and next actions
 
-Thirteen intended files changed: `src/AdminOperations.tsx`, new `src/CommercialPlanning.tsx`, `supabase/functions/chroma-api/commercial.ts`; the two named migrations; `scripts/phase6-commercial-config.sql`, `scripts/phase6-policy-drafts.sql`; `supabase/tests/commercial_proposals.test.mjs`, `premium_pricing.sql`, `print_pricing.test.mjs`, `receipt_lifecycle.test.mjs`; this report and `PHASE6-PREFLIGHT.md`. Changes remain unstaged. Pre-existing `.codex/`, `.cursor/` and `.gemini/` content is excluded and preserved.
+The original thirteen intended files were reviewed and committed as `b46e11c6b13e1bba6f3d2c5b4bde19e203d5328a`; premium/contribution clarification as `6d4fbd444989b0bb0a6ddd8615206b5a696d9bda`; technical acceptance/restore/security fixes as `5f785a0e9c69baebad10b1c9128af2749d7e142a`. All three were pushed to the feature branch. Pre-existing `.codex/`, `.cursor/` and `.gemini/` content is excluded and preserved.
 
-New frontend controls and the matching `chroma-api` planning command remain **local, awaiting an authorized matching testing release**. Stable testing UI has not received them. No commit, push, merge, Edge Function or Vercel deployment occurred in this task.
+New frontend controls and the matching planning command are now deployed to **https://chroma3d-website.vercel.app/** and the dedicated development Supabase project. No merge, live payment activation, official-domain or production Auth-setting change occurred. Production pricing/tax/shipping/licensing/policy approvals remain closed; they do not prevent isolated Test acceptance.
 
 1. Review proposed prices/costs. The premium-pricing/contribution distinction is now confirmed; do not request the same decision again. Set actual Editions prices explicitly only after review.
 2. Supply matching sliced exports/verified heights and actual product/packaging weights/boxes. Narasimha/Venkateshwara do not require another physical-validation cycle.
 3. Verify courier tariffs, PIN coverage, divisor/rounding, merchant fee agreement and accountant GST/place-of-supply/shipping/invoice treatment.
 4. Supply model-specific rights evidence; formally approve policies and designate the grievance officer. Production email expansion remains separate.
-5. Release matching frontend/Edge source to the testing environment, then complete hosted browser print quote/payment and authorized synthetic-download acceptance. Delayed-successful-webhook, full backup restore and dispatch drills remain outstanding. Earlier hosted results must not be described as newly rerun.
+5. Complete the remaining private-owner/browser acceptance and external-event exception drills listed in the preflight. Native application-data/Storage-file restore passed; hosted platform reconstruction is not claimed. Prepare approved operating and dispatch procedures without shipping test fixtures.
 
 **Not production-ready.** Live Razorpay and official-domain/DNS cutover still require separate approval.

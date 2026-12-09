@@ -105,7 +105,7 @@ begin
  perform public.commercial_quote_accept(request_id,q2,customer,terms);
  payment_order:=public.commercial_service_order(request_id,milestone,'test');
  if (select commercial_snapshot->>'mode' from public.orders where id=payment_order)<>'test' or exists(select 1 from private.production_jobs where private.production_jobs.request_id=request_id) then raise exception 'Unpaid test print entered production';end if;
- perform pg_temp.reject(format('select public.commercial_payable(%L,''live'')',payment_order),'Live settlement is disabled');
+ perform pg_temp.reject(format('select public.commercial_payable(%L,''live'')',payment_order),'Saved payment mode mismatch%');
  perform pg_temp.reject(format('update private.request_quotes set production=''{}'' where id=%L',q2),'Accepted quotation amounts%');
  -- Studio projects retain reviewed 50/50 milestones and never use material-price shortcuts.
  perform public.commercial_request_billing(studio_id,'{"address":"QA only","city":"QA","pin":"600033","state_code":"33","country":"IN"}',customer);
