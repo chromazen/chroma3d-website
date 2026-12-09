@@ -18,7 +18,7 @@ try {
   }
  });
  db=local.db;
- assert.equal(local.files.length,36);
+ assert.equal(local.files.length,37);
  assert.deepEqual(await snapshot(db),preserved,'Migration changed existing prices or launch gates');
  console.log(`PASS replayed ${local.files.length} migrations on isolated PostgreSQL/WASM`);
  await db.exec(await readFile(new URL('./print_pricing.sql',import.meta.url),'utf8'));
