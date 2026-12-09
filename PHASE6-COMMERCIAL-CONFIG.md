@@ -2,10 +2,28 @@
 
 Implementation of the owner's decision sheet dated 8 December 2026 and subsequent premium-pricing clarification. Proposed inputs are not production approvals. The matching frontend and Edge Functions have now been released **only to testing**; authorized QA emails and simulated Razorpay payments are distinct from real customer transactions. The official domain and production approvals are unchanged. Current release/test evidence: [PHASE6-PREFLIGHT.md](PHASE6-PREFLIGHT.md#current-technical-release).
 
+## Owner price approval applied — 9 December 2026
+
+The owner subsequently approved all recorded proposals and specifically instructed applying the four remaining price pairs, retaining Mahalakshmi, 18% GST, closed approval gates and Test Mode. `scripts/phase6-owner-approved-prices.sql` applied the following fixed GST-inclusive edition prices in the dedicated development database:
+
+| Product | Printed | STL | Status |
+|---|---:|---:|---|
+| Mahalakshmi | ₹2,199 | ₹599 | Existing price and all settings unchanged |
+| Bhuvaneshwari | ₹2,499 | ₹699 | Applied; owner-approved fixed price |
+| Ram Darbar complete set | ₹4,999 | ₹1,299 | Applied; owner-approved fixed price |
+| Lakshmi Narasimha | ₹2,999 | ₹899 | Applied; owner-approved fixed price |
+| Venkateshwara | ₹2,799 | ₹799 | Applied; owner-approved fixed price |
+
+Eight price-audit records capture the before/after values. The four products' existing Available=false settings remain unchanged. They are **priced but unavailable**, not unpriced. Tax, invoice, manufacturing-cost, shipping/PIN, rights/licence and policy-publication gates remain closed. The existing two working tax versions remain **18%, inclusive and unapproved**; owner acceptance of the numerical rate does not assert accountant verification of HSN/SAC, shipping or supply treatment.
+
+Owner approval of the cost/shipping/policy/personal-use proposal batch is recorded independently of external evidence and release activation. The confirmed 80–100% premium engine and separate 40% contribution review remain unchanged. Proposed heights are accepted planning targets, not fabricated physical measurements or slicer verification. No new price calculation or automatic repricing was used.
+
+Completed backup and native restore evidence is now recorded in Studio Desk's existing launch-evidence records without overwriting any owner-entered evidence. Focused tests cover all eight prices, unchanged Mahalakshmi/availability/business configuration, 18% GST, idempotency and complete rollback on an unexpected later price. The same transaction passed a hosted rollback rehearsal before commit. No schema migration or Edge Function change was needed.
+
 ## Configuration
 
 - Mahalakshmi retains **₹2,199 printed / ₹599 STL**, unchanged availability and unchanged effective manufacturing settings. No actual edition price was changed.
-- Private printed/STL proposals: Bhuvaneshwari **₹2,499 / ₹699**; Ram Darbar complete set **₹4,999 / ₹1,299**; Lakshmi Narasimha **₹2,999 / ₹899**; Venkateshwara **₹2,799 / ₹799**. Eight unpriced store editions remain unavailable until actual Editions prices and approvals are set.
+- The four printed/STL price pairs above are now applied and owner-approved. Eight priced editions remain unavailable while the other release gates stay closed.
 - Ram Darbar's **220 mm tallest height** is owner confirmed. Bhuvaneshwari/Narasimha **180 mm** and Venkateshwara **220 mm** remain proposed targets. No verified Mahalakshmi height was found; no geometry, manufacturing profile or active height pricing was overwritten.
 - Narasimha and Venkateshwara mesh/physical validation are recorded as **owner confirmed complete**. Slicer, rights, shipping and commercial approval remain independent. No new physical/mesh validation was undertaken.
 - Proposed rates: **₹25.79 + ₹4.21 per machine hour**, ₹150/hour active labour and finishing separately; **₹75/100/150** packaging; **₹50/order** overhead; **10%** material/machine contingency. PLA ₹1/g and electricity exclusion are preserved. Missing duration/weights/slices are not invented.
@@ -25,7 +43,7 @@ Existing `Goddess Mahalakshmi 3MF.3mf` SHA-256 `5b7cd4265d16663ef5d56b4183a7a0a7
 
 The two older manufacturing-review and premium-calibration regression fixtures now pass locally using the previously repaired inputs and source-bound, explicitly synthetic calibration data. This is not production slicer or physical validation.
 
-## Hosted state and backup
+## Historical configuration/backup record before the later technical release
 
 - Verified dedicated `chroma3d-dev` / `mbilemzzpoxdwujyswfk`, Chroma3D's Org, Mumbai.
 - Encrypted backup **2026-12-09T08-55-19-224Z** verified authenticated decryption/SHA-256: **2,001,882 database bytes, 41 Storage objects, 933 archive entries**. Backup and credentials remain outside Git. **Full database restore was not performed.**
@@ -52,7 +70,7 @@ The original thirteen intended files were reviewed and committed as `b46e11c6b13
 
 New frontend controls and the matching planning command are now deployed to **https://chroma3d-website.vercel.app/** and the dedicated development Supabase project. No merge, live payment activation, official-domain or production Auth-setting change occurred. Production pricing/tax/shipping/licensing/policy approvals remain closed; they do not prevent isolated Test acceptance.
 
-1. Review proposed prices/costs. The premium-pricing/contribution distinction is now confirmed; do not request the same decision again. Set actual Editions prices explicitly only after review.
+1. The four remaining price pairs and proposal batch now have owner approval. Do not request the same price, 18% working GST or premium-pricing decision again. Keep the other gates closed until explicitly activated with their required evidence.
 2. Supply matching sliced exports/verified heights and actual product/packaging weights/boxes. Narasimha/Venkateshwara do not require another physical-validation cycle.
 3. Verify courier tariffs, PIN coverage, divisor/rounding, merchant fee agreement and accountant GST/place-of-supply/shipping/invoice treatment.
 4. Supply model-specific rights evidence; formally approve policies and designate the grievance officer. Production email expansion remains separate.
