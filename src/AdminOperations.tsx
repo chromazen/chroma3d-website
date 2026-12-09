@@ -4,6 +4,7 @@ import { CommercialForm, field as f, type Field } from "./CommercialForm";
 import "./commercial.css";
 import FinancialDocument from "./FinancialDocument";
 import PricingOperations from "./PricingOperations";
+import CommercialPlanning from "./CommercialPlanning";
 
 type Settings = {
   business: Row;
@@ -14,6 +15,7 @@ type Settings = {
   policies: Row[];
   variants: Row[];
   catalogue: Row[];
+  planning_defaults?: Row;
 };
 type Operations = {
   jobs: Row[];
@@ -124,6 +126,8 @@ export default function AdminOperations() {
       {error && <p role="alert">{error}</p>}
       {tab === "Readiness" && (
         <>
+          {settings.planning_defaults && Object.keys(settings.planning_defaults).length > 0 && <CommercialPlanning
+            defaults={settings.planning_defaults} variants={settings.variants} zones={settings.zones} refresh={refresh} />}
           <dl className="readiness-list">
             {[
               "business_identity",
@@ -350,6 +354,8 @@ export default function AdminOperations() {
                             "number",
                           ),
                           f("material_g", "Slicer material (g)", "number"),
+                          f("rights_verified", "Physical print-sale rights verified", "checkbox"),
+                          f("rights_basis", "Physical print rights evidence", "textarea"),
                           f("machine_hours", "Slicer time (hours)", "number"),
                           f("labour_minutes", "Labour (minutes)", "number"),
                           f(
@@ -429,7 +435,8 @@ export default function AdminOperations() {
               <CommercialForm
                 key={version}
                 title="Zone rate & package limits"
-                initial={z}
+                initial={{ ...z, courier_verified: (z.parcel_limits as Row)?.courier_verified,
+                  courier_rounding: (z.parcel_limits as Row)?.rounding, courier_rounding_step_g: (z.parcel_limits as Row)?.rounding_step_g }}
                 fields={[
                   f("name", "Zone name"),
                   f("rate_minor", "Flat order shipping charge (₹)", "money"),
@@ -460,6 +467,10 @@ export default function AdminOperations() {
                     "number",
                   ),
                   f("evidence", "Courier rate / service evidence", "textarea"),
+                  ...(z.parcel_bands ? [f("courier_verified", "Courier divisor, weight bands and parcel limits verified", "checkbox"),
+                    { ...f("courier_rounding_step_g", "Verified weight rounding"), options: [
+                      { value: "1", label: "Round up to 1 g" }, { value: "500", label: "Round up to 500 g" }, { value: "1000", label: "Round up to 1 kg" }] },
+                    f("courier_rounding", "Verified courier rounding rule", "textarea")] : []),
                   f("approved", "Owner approves rate and limits", "checkbox"),
                   reason,
                 ]}

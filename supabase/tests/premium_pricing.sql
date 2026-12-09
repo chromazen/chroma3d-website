@@ -88,6 +88,14 @@ begin
  'billing',jsonb_build_object('address','QA rollback only','city','Chennai','pin','600033','state_code','33','country','IN'),
  'shipping',jsonb_build_object('pin','600033','address','QA rollback only','city','Chennai'));
  q2:=public.height_quote(variant,'165');
+ -- A dynamic height quote does not prove dimensions of a packed shipping box.
+ begin
+  update private.shipping_zones set parcel_bands='[{"up_to_g":3000,"rate_minor":10000}]',
+   parcel_limits='{"length_cm":40,"width_cm":30,"height_cm":30,"volumetric_divisor":5000,"rounding_step_g":1,"courier_verified":true}'
+   where id=(select zone_id from private.shipping_pins where pin='600033');
+  perform public.commercial_cart(cart);
+  raise exception 'Height quote reused an unreviewed base-size parcel';
+ exception when others then if sqlerrm not like 'Verified single-parcel packing%' then raise;end if;end;
  cart:=jsonb_set(cart,'{items}',(cart->'items')||jsonb_build_array(jsonb_build_object('variant_id',variant,'quantity',1,'height_mm',165,'pricing_quote_id',q2->>'quote_id','unit_minor',1)));
  snap:=public.commercial_cart(cart);expected:=(q->>'unit_minor')::bigint+(q2->>'unit_minor')::bigint+10000;
  if (snap->>'total_minor')::bigint<>expected then raise exception 'Authoritative height total failed';end if;

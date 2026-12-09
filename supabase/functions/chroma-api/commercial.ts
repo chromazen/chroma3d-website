@@ -58,6 +58,7 @@ export async function commercialOperation(data: Record<string, unknown>, context
   }
   if (!admin || !user) throw new Invalid("Administrator MFA required", 403);
   if (command === "settings") return call("commercial_admin_read");
+  if (command === "planning-preview") return call("commercial_planning_preview", { p_data: data.data });
   if (command === "pricing-settings") return call("pricing_admin_read");
   if (command === "pricing-preview") return call("pricing_preview", { p_variant: uuid(data.variant_id), p_height: field(data.height_mm, 20, "height") });
   if (command === "operations") return call("commercial_operations");

@@ -39,7 +39,7 @@ before(async()=>{
    insert into public.requests(id,kind,name,email,title,specification,status,created_at) values('${legacy}','print','Local legacy','${email}','Legacy fixture','{}','submitted','2026-01-01Z');
    insert into private.receipts values('${legacy}','${hash('legacy fixture')}',repeat('b',64)),('${orphan}',repeat('c',64),repeat('d',64));
   `);
- });db=local.db;assert.equal(local.files.length,29);
+ });db=local.db;assert.equal(local.files.length,31);
 });
 after(async()=>{await db?.close();});
 beforeEach(async()=>{

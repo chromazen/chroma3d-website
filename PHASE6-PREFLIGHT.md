@@ -1,5 +1,7 @@
 # Phase 6 controlled testing release — preflight, 8 December 2026
 
+**9 December commercial-configuration update:** see [PHASE6-COMMERCIAL-CONFIG.md](PHASE6-COMMERCIAL-CONFIG.md) for proposed prices/costs, pending shipping/GST/rights/policies, 31/31 migration verification, executed local tests and the matching frontend/Edge release still required. Historical checks below are not newly rerun browser/provider acceptance. Production gates remain closed.
+
 Latest acceptance status: owner MFA and Customer 2 browser checks passed on application source `589f137`. Authenticated print submission/private input delivery and the controlled bank-decline/checkout-abandonment cases passed. Ordinary commercial quotation/payment and purchased-STL delivery remain gated by the outstanding cost, tax, shipping, policy and licence approvals. A deliberately withheld/delayed successful-payment webhook drill was not rerun in this continuation; earlier reconciliation evidence and local regression coverage do not establish that new hosted drill. This is not public-launch sign-off.
 
 ## Initial deployment record

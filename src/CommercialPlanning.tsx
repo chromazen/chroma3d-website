@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { commercial, money, type Row } from "./commercial";
+import { CommercialForm, field as f } from "./CommercialForm";
+
+const reason = { ...f("reason", "Reason for this change"), required: true };
+type Props = { defaults: Row; variants: Row[]; zones: Row[]; refresh: () => void };
+
+export default function CommercialPlanning({ defaults, variants, zones, refresh }: Props) {
+  const [result, setResult] = useState<Row>();
+  const packaging = (defaults.packaging_minor || {}) as Row;
+  const save = async (area: string, data: Row) => {
+    await commercial("configure", { area, data, reason: data.reason });
+    refresh();
+  };
+  return <details className="commercial-card">
+    <summary>Proposed launch settings · testing and owner review</summary>
+    <p>These inputs are proposals, separate from production approvals. Saving them does not set store prices, approve GST or licensing, enable a PIN code, or activate payments.</p>
+    <details>
+      <summary>Manufacturing assumptions and margin comparison</summary>
+      <p>The existing premium pricing system is retained. The 40% gross-margin comparison below is a planning tool, not a binding quotation. Machine hours are not active labour hours.</p>
+      <details><summary>Review or edit proposed operating rates</summary>
+      <CommercialForm title="Proposed operating rates" initial={{ ...defaults,
+        standard: packaging.standard, large: packaging.large, set: packaging.set }}
+        submit="Save proposed rates" save={data => save("planning_defaults", { ...data,
+          packaging_minor: { standard: data.standard, large: data.large, set: data.set } })}
+        fields={[
+          f("machine_depreciation_minor_per_hour", "Machine depreciation / hour (₹)", "money"),
+          f("machine_maintenance_minor_per_hour", "Maintenance and consumables / hour (₹)", "money"),
+          f("labour_minor_per_hour", "Active labour / hour (₹)", "money"),
+          f("finishing_minor_per_hour", "Manual finishing / hour (₹)", "money"),
+          f("standard", "Single-statue packaging (₹)", "money"), f("large", "Large-statue packaging (₹)", "money"),
+          f("set", "Complete-set packaging (₹)", "money"), f("overhead_minor_per_order", "Overhead / order (₹)", "money"),
+          f("contingency_bps", "Material and machine contingency (%)", "percent"),
+          f("gateway_fee_bps", "Provisional gateway fee (%)", "percent"),
+          f("gateway_fee_gst_bps", "Provisional GST on gateway fee (%)", "percent"), reason,
+        ]}>
+        <p>PLA ₹1/g. Electricity excluded by owner decision. Combined machine cost is depreciation plus maintenance; no additional machine charge is added. Gateway pricing and input tax credits need verification.</p>
+      </CommercialForm>
+      </details>
+      <CommercialForm title="Compare a complete job" submit="Calculate planning estimate"
+        initial={{ packages: 1, packaging: "standard", output_gst_bps: 1800 }}
+        fields={[
+          { ...f("material_g", "Whole-job sliced filament (g)", "number"), required: true },
+          { ...f("machine_hours", "Whole-job print duration (hours)", "number"), required: true },
+          { ...f("active_minutes", "Active human labour (minutes)", "number"), required: true },
+          { ...f("finishing_minutes", "Manual finishing (minutes)", "number"), required: true },
+          { ...f("packaging", "Packaging type"), options: [
+            { value: "standard", label: "Single statue" }, { value: "large", label: "Large statue" }, { value: "set", label: "Complete set" }], required: true },
+          { ...f("packages", "Packages for this whole job", "number"), required: true },
+          f("sliced_contingency_included", "Slice already includes the full waste/reprint contingency", "checkbox"),
+          f("include_gateway_fee", "Include provisional gateway fee in target margin", "checkbox"),
+          f("output_gst_bps", "Working output GST (%)", "percent"),
+          f("reference_price_minor", "Optional GST-inclusive revenue for this whole job (₹)", "money"),
+          f("fee_gst_recoverable", "Accountant permits recovery of GST on the gateway fee", "checkbox"),
+        ]} save={async data => { setResult(undefined); setResult(await commercial("planning-preview", { data })); }} />
+      {result && <div role="status">
+        <p><strong>Provisional · cannot be paid</strong></p>
+        <dl className="readiness-list">
+          {Object.entries(result.components as Row).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{money(value)}</dd></div>)}
+          <div><dt>Gateway fee allocation</dt><dd>{money(result.gateway_fee_minor)}</dd></div>
+          <div><dt>Target price before GST</dt><dd>{money(result.target_pretax_minor)}</dd></div>
+        </dl>
+        <p>The 40% margin uses revenue excluding output GST. This estimate does not modify any edition price.</p>
+        {result.reference_margin_bps != null && <p><strong>{result.price_review_required ? "Margin below target — owner review required." : "Planning margin meets the target."}</strong> Margin at the comparison price: {(Number(result.reference_margin_bps) / 100).toFixed(2)}%. No price was changed.</p>}
+      </div>}
+    </details>
+    <details>
+      <summary>Catalogue proposals, packing and rights evidence</summary>
+      {variants.filter(v => Object.keys((v.release_review || {}) as Row).length > 0).map(v => {
+        const review = v.release_review as Row;
+        return <details key={String(v.variant_id)}>
+          <summary>{String(v.product_name)} · {v.format === "print" ? "Printed" : "STL"} · {money(review.proposed_price_minor)} · {String(review.price_status).replaceAll("_", " ")}</summary>
+          {v.format === "print" && <p>Physical validation: {String(review.physical_validation).replaceAll("_", " ")}. Slicer: {String(review.slicer_status).replaceAll("_", " ")}. Target height: {review.target_height_mm ? `${review.target_height_mm} mm (${String(review.height_status).replaceAll("_", " ")})` : "No verified height found; unchanged"}.</p>}
+          {!!review.slicer_evidence_note && <p>{String(review.slicer_evidence_note)}</p>}
+          <CommercialForm title="Record proposed edition details" initial={{ ...review, variant_id: v.variant_id }} submit="Save review inputs"
+            save={data => save("release_review", { ...data, variant_id: v.variant_id })}
+            fields={[
+              f("proposed_price_minor", "Proposed GST-inclusive edition price (₹)", "money"),
+              ...(v.format === "print" ? [f("target_height_mm", "Target tallest height (mm)", "number"),
+                f("product_weight_g", "Measured product weight (g)", "number"), f("packaging_weight_g", "Measured packaging weight (g)", "number"),
+                f("packed_length_cm", "Packed length (cm)", "number"), f("packed_width_cm", "Packed width (cm)", "number"), f("packed_height_cm", "Packed height (cm)", "number")] : []),
+              f("reference_provenance", "Original reference-image provenance", "textarea"),
+              f("generation_platform", "Generation platform"), f("subscription_tier", "Subscription tier at generation"),
+              f("generation_date", "Generation date", "date"), f("terms_evidence", "Applicable terms and supporting rights evidence", "textarea"),
+              f("attribution", "Attribution requirements", "textarea"), f("third_party_restrictions", "Third-party / upstream licence restrictions", "textarea"), reason,
+            ]}>
+            <p>Physical-sale permission and STL redistribution permission require separate evidence. No rights approval is granted here. Set actual store prices in Editions only after review.</p>
+          </CommercialForm>
+        </details>;
+      })}
+    </details>
+    <details>
+      <summary>Proposed shipping bands · no serviceability approval</summary>
+      <p>India Post Speed Post Parcel is proposed. Charges are Chroma3D proposals, not official tariffs. Unknown PIN codes and unreviewed multi-item parcels need a manual quotation. Digital files have no shipping.</p>
+      {zones.filter(z => Array.isArray(z.parcel_bands)).map(z => {
+        const bands = z.parcel_bands as Row[], limits = z.parcel_limits as Row;
+        return <details key={String(z.id)}><summary>{String(z.name)}</summary><CommercialForm title={String(z.name)} submit="Save proposed bands"
+          initial={{ rate1: bands[0]?.rate_minor, rate2: bands[1]?.rate_minor, rate3: bands[2]?.rate_minor, ...limits }}
+          fields={[f("rate1", "Up to 1 kg, GST-inclusive (₹)", "money"), f("rate2", "Above 1 to 2 kg (₹)", "money"),
+            f("rate3", "Above 2 to 3 kg (₹)", "money"), f("length_cm", "Maximum length (cm)", "number"),
+            f("width_cm", "Maximum width (cm)", "number"), f("height_cm", "Maximum height (cm)", "number"),
+            f("volumetric_divisor", "Provisional volumetric divisor", "number"), reason]}
+          save={data => save("parcel_bands", { ...data, id: z.id,
+            parcel_bands: [1000, 2000, 3000].map((up_to_g, i) => ({ up_to_g, rate_minor: data[`rate${i + 1}`] })),
+            parcel_limits: { ...limits, length_cm: data.length_cm, width_cm: data.width_cm, height_cm: data.height_cm, volumetric_divisor: data.volumetric_divisor } })} /></details>;
+      })}
+    </details>
+  </details>;
+}
