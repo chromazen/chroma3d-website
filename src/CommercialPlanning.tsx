@@ -8,18 +8,21 @@ type Props = { defaults: Row; variants: Row[]; zones: Row[]; refresh: () => void
 export default function CommercialPlanning({ defaults, variants, zones, refresh }: Props) {
   const [result, setResult] = useState<Row>();
   const packaging = (defaults.packaging_minor || {}) as Row;
+  const launchEvidence = (defaults.launch_evidence || {}) as Row;
+  const grievance = typeof defaults.grievance_officer === "object" && defaults.grievance_officer
+    ? defaults.grievance_officer as Row : {};
   const save = async (area: string, data: Row) => {
     await commercial("configure", { area, data, reason: data.reason });
     refresh();
   };
   return <details className="commercial-card">
-    <summary>Proposed launch settings · testing and owner review</summary>
-    <p>These inputs are proposals, separate from production approvals. Saving them does not set store prices, approve GST or licensing, enable a PIN code, or activate payments.</p>
+    <summary>Launch settings · decisions and evidence</summary>
+    <p>{defaults.owner_proposal_approved ? "Owner decisions are approved. Remaining verification and publication controls are separate." : "Operating decisions await owner review."} Saving these records does not change store prices, approve GST or licensing, enable a PIN code, or activate payments.</p>
     <details>
       <summary>Manufacturing assumptions and contribution review</summary>
       <p>Premium pricing retains its approved 80–100% markup. The separate 40% contribution threshold reviews revenue after variable expenses; it never replaces premium pricing or changes an edition price. Machine hours are not active labour hours.</p>
-      <details><summary>Review or edit proposed operating rates</summary>
-      <CommercialForm title="Proposed operating rates" initial={{ ...defaults,
+      <details><summary>Review or edit operating assumptions</summary>
+      <CommercialForm title="Operating assumptions" initial={{ ...defaults,
         standard: packaging.standard, large: packaging.large, set: packaging.set }}
         submit="Save proposed rates" save={data => save("planning_defaults", { ...data,
           packaging_minor: { standard: data.standard, large: data.large, set: data.set } })}
@@ -34,7 +37,7 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
           f("gateway_fee_bps", "Provisional gateway fee (%)", "percent"),
           f("gateway_fee_gst_bps", "Provisional GST on gateway fee (%)", "percent"), reason,
         ]}>
-        <p>PLA ₹1/g. Electricity excluded by owner decision. Combined machine cost is depreciation plus maintenance; no additional machine charge is added. Gateway pricing and input tax credits need verification.</p>
+        <p>PLA ₹1/g. Electricity excluded by owner decision. Combined machine cost is depreciation plus maintenance; no additional machine charge is added. Owner-approved assumptions remain distinct from measured labour and account-verified gateway charges.</p>
       </CommercialForm>
       </details>
       <CommercialForm title="Compare a complete job" submit="Calculate planning estimate"
@@ -68,12 +71,15 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
       </div>}
     </details>
     <details>
-      <summary>Catalogue proposals, packing and rights evidence</summary>
+      <summary>Edition decisions, packing and rights evidence</summary>
       {variants.filter(v => Object.keys((v.release_review || {}) as Row).length > 0).map(v => {
         const review = v.release_review as Row;
         return <details key={String(v.variant_id)}>
           <summary>{String(v.product_name)} · {v.format === "print" ? "Printed" : "STL"} · {money(review.proposed_price_minor)} · {String(review.price_status).replaceAll("_", " ")}</summary>
           {v.format === "print" && <p>Physical validation: {String(review.physical_validation).replaceAll("_", " ")}. Slicer: {String(review.slicer_status).replaceAll("_", " ")}. Target height: {review.target_height_mm ? `${review.target_height_mm} mm (${String(review.height_status).replaceAll("_", " ")})` : "No verified height found; unchanged"}.</p>}
+          {!!review.manufacturing_evidence && <p>Saved manufacturing evidence: {String((review.manufacturing_evidence as Row).summary)}. This is separate from physical measurements and commercial release.</p>}
+          {!!review.rights_evidence_note && <p>{String(review.rights_evidence_note)}</p>}
+          {Array.isArray((review.packaging_proposal as Row | undefined)?.envelopes) && <p>Unverified protective-envelope proposal: {((review.packaging_proposal as Row).envelopes as Row[]).map(p => `${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm`).join("; ")}. Actual packed weights and the outer parcel still need measurement.</p>}
           {!!review.slicer_evidence_note && <p>{String(review.slicer_evidence_note)}</p>}
           <CommercialForm title="Record proposed edition details" initial={{ ...review, variant_id: v.variant_id }} submit="Save review inputs"
             save={data => save("release_review", { ...data, variant_id: v.variant_id })}
@@ -87,14 +93,15 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
               f("generation_date", "Generation date", "date"), f("terms_evidence", "Applicable terms and supporting rights evidence", "textarea"),
               f("attribution", "Attribution requirements", "textarea"), f("third_party_restrictions", "Third-party / upstream licence restrictions", "textarea"), reason,
             ]}>
-            <p>Physical-sale permission and STL redistribution permission require separate evidence. No rights approval is granted here. Set actual store prices in Editions only after review.</p>
+            <p>Physical-sale permission and STL redistribution permission require separate evidence. No rights approval is granted here. Actual owner-approved prices are managed separately in Catalogue → Editions.</p>
           </CommercialForm>
         </details>;
       })}
     </details>
     <details>
-      <summary>Proposed shipping bands · no serviceability approval</summary>
-      <p>India Post Speed Post Parcel is proposed. Charges are Chroma3D proposals, not official tariffs. Unknown PIN codes and unreviewed multi-item parcels need a manual quotation. Digital files have no shipping.</p>
+      <summary>Shipping charges · courier evidence and PIN coverage</summary>
+      <p>Owner-approved charges are Chroma3D's customer tariffs. Courier verification and destination coverage remain separate. Unknown PIN codes and unreviewed multi-item parcels need a manual quotation. Digital files have no shipping.</p>
+      {!!launchEvidence.courier_tariff_source_verified && <p>Published retail base tariffs have been recorded from <a href="https://www.indiapost.gov.in/mail%26Parcel/mailproducts/domesticservices/speedpostparceldomestic" target="_blank" rel="noreferrer">India Post</a>. {launchEvidence.volumetric_divisor_verified ? "The official calculator supports divisor 5000 and local service for PIN 600033; neither shipping nor wider coverage is activated. Package measurements and weight rounding remain unverified." : "Package measurements, divisor/rounding confirmation and exact PIN coverage remain separate."}</p>}
       {zones.filter(z => Array.isArray(z.parcel_bands)).map(z => {
         const bands = z.parcel_bands as Row[], limits = z.parcel_limits as Row;
         return <details key={String(z.id)}><summary>{String(z.name)}</summary><CommercialForm title={String(z.name)} submit="Save proposed bands"
@@ -107,6 +114,16 @@ export default function CommercialPlanning({ defaults, variants, zones, refresh 
             parcel_bands: [1000, 2000, 3000].map((up_to_g, i) => ({ up_to_g, rate_minor: data[`rate${i + 1}`] })),
             parcel_limits: { ...limits, length_cm: data.length_cm, width_cm: data.width_cm, height_cm: data.height_cm, volumetric_divisor: data.volumetric_divisor } })} /></details>;
       })}
+    </details>
+    <details>
+      <summary>Grievance officer · {grievance.status === "designated" ? "designation recorded" : "formal designation needed"}</summary>
+      <p>Business ownership does not automatically designate a grievance officer. Record the person's approved business contact and the explicit designation here. Saving does not publish policies or open purchasing.</p>
+      <CommercialForm title="Grievance designation" submit="Save designation record" initial={grievance}
+        fields={[f("name", "Designated person's name"), f("email", "Grievance contact email"),
+          f("phone", "Grievance business phone (optional)"), f("designation_reference", "Explicit owner designation / evidence", "textarea"),
+          { ...f("status", "Designation status"), options: [{value:"pending_designation",label:"Pending formal designation"},{value:"designated",label:"Explicitly designated"}] }, reason]}
+        save={data => save("planning_defaults", { grievance_officer: { name:data.name, email:data.email, phone:data.phone,
+          designation_reference:data.designation_reference, status:data.status }, reason:data.reason })} />
     </details>
   </details>;
 }

@@ -1,0 +1,538 @@
+{
+  "mahalakshmi": {
+    "asset": "Lakshmi/Goddess Mahalakshmi 3MF.3mf",
+    "sha256": "5b7cd4265d16663ef5d56b4183a7a0a791df91b5fc0778a95ce64482c4641f0c",
+    "saved_geometry": [
+      {
+        "object_id": "2",
+        "dimensions_mm": [
+          112.44853,
+          86.1995,
+          175.0
+        ]
+      },
+      {
+        "object_id": "3",
+        "dimensions_mm": [
+          64.2563,
+          49.25686,
+          100.0
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "plate_id": "1",
+        "instances": [
+          {
+            "object_id": "2",
+            "instance_id": "0",
+            "identify_id": "95"
+          },
+          {
+            "object_id": "3",
+            "instance_id": "0",
+            "identify_id": "147"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "filament_settings_id": [
+        "Generic PLA Silk",
+        "Bambu PLA Basic @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "eSUN PLA+ @BBL X1C"
+      ],
+      "filament_type": [
+        "PLA",
+        "PLA",
+        "PLA",
+        "PLA"
+      ],
+      "layer_height": "0.2",
+      "sparse_infill_density": "15%",
+      "enable_support": "1",
+      "support_type": "tree(auto)",
+      "support_threshold_angle": "30",
+      "curr_bed_type": "Textured PEI Plate",
+      "print_settings_id": "0.20mm Standard @BBL X1C"
+    },
+    "gcode_entries": [],
+    "slice_info_has_plates": false,
+    "provenance": {
+      "Application": "BambuStudio-02.08.02.61",
+      "CreationDate": "2026-11-26",
+      "MakerLab": "Image to 3D v2",
+      "License": null
+    },
+    "status": "saved_geometry_and_settings_only; not a production slice, physical measurement or rights approval"
+  },
+  "bhuvaneshwari": {
+    "asset": "Devi Bhuvaneshwari/Bhuvaneshwari 3MF.3mf",
+    "sha256": "fab46d5206d38c61d7634a323fa747a9e843d4c759b7bc1c0e016aca2b104180",
+    "saved_geometry": [
+      {
+        "object_id": "2",
+        "dimensions_mm": [
+          68.60355,
+          42.10661,
+          99.99999
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "plate_id": "1",
+        "instances": [
+          {
+            "object_id": "2",
+            "instance_id": "0",
+            "identify_id": "82"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "filament_settings_id": [
+        "eSUN PLA+ @BBL X1C",
+        "eSUN PLA+ @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "eSUN PLA+ @BBL X1C"
+      ],
+      "filament_type": [
+        "PLA",
+        "PLA",
+        "PLA",
+        "PLA"
+      ],
+      "layer_height": "0.2",
+      "sparse_infill_density": "15%",
+      "enable_support": "1",
+      "support_type": "tree(auto)",
+      "support_threshold_angle": "30",
+      "curr_bed_type": "Textured PEI Plate",
+      "print_settings_id": "0.20mm Standard @BBL X1C"
+    },
+    "gcode_entries": [],
+    "slice_info_has_plates": false,
+    "provenance": {
+      "Application": "BambuStudio-02.07.01.62",
+      "CreationDate": "2026-09-06",
+      "MakerLab": "Image to 3D v2",
+      "License": null
+    },
+    "status": "saved_geometry_and_settings_only; not a production slice, physical measurement or rights approval",
+    "generated_slice": {
+      "plate_id": 1,
+      "whole_unit_material_g": 162.1296844482422,
+      "whole_unit_seconds": 20636.416015625,
+      "objects": [
+        {
+          "name": "quant_1",
+          "dimensions_mm": [
+            123.48639678955078,
+            75.79190063476562,
+            179.99998474121094
+          ],
+          "minimum_z_mm": 2.6455083457221917e-08,
+          "triangles": 499996
+        }
+      ],
+      "warning": "",
+      "status": "native_slice_verified_not_physically_measured",
+      "slicer_version": "02.08.02.61",
+      "source_sha256": "fab46d5206d38c61d7634a323fa747a9e843d4c759b7bc1c0e016aca2b104180",
+      "target_scale": 1.8,
+      "target_source_sha256": "9893bdbc207eab493de281f529b90a20497886bb9f354c7ec6051cdc7b349a05",
+      "export_sha256": "7a5fee60835151d3e1e5ea0c1454de0098532ef9c9b92daceda799f840e142dd",
+      "artifact": "bhuvaneshwari/sliced.3mf",
+      "selection": "saved plate 1; no auto-arrangement; whole unit/set",
+      "physical_validation": "existing owner validation is preserved; no printer operation performed",
+      "active_filaments": [
+        {
+          "id": 2,
+          "filament_id": "GFL03",
+          "total_used_g": 162.1296844482422
+        }
+      ]
+    }
+  },
+  "ram-darbar": {
+    "asset": "Pattabhisheka Ramar/3MF/Pattabhisheka Ramar Full Set.3mf",
+    "sha256": "6eb3a38543e180991ea0e75e685c08fb6b37905494aaf8786c89792b4d35255d",
+    "saved_geometry": [
+      {
+        "object_id": "2",
+        "dimensions_mm": [
+          95.27919,
+          54.4022,
+          220.0
+        ]
+      },
+      {
+        "object_id": "4",
+        "dimensions_mm": [
+          71.31358,
+          65.00757,
+          200.0
+        ]
+      },
+      {
+        "object_id": "6",
+        "dimensions_mm": [
+          76.80685,
+          58.63342,
+          200.0
+        ]
+      },
+      {
+        "object_id": "8",
+        "dimensions_mm": [
+          64.61968,
+          55.90957,
+          99.99998
+        ]
+      },
+      {
+        "object_id": "9",
+        "dimensions_mm": [
+          55.90957,
+          64.61968,
+          99.99998
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "plate_id": "1",
+        "instances": [
+          {
+            "object_id": "2",
+            "instance_id": "0",
+            "identify_id": "133"
+          },
+          {
+            "object_id": "4",
+            "instance_id": "0",
+            "identify_id": "144"
+          },
+          {
+            "object_id": "6",
+            "instance_id": "0",
+            "identify_id": "155"
+          },
+          {
+            "object_id": "8",
+            "instance_id": "0",
+            "identify_id": "166"
+          }
+        ]
+      },
+      {
+        "plate_id": "2",
+        "instances": [
+          {
+            "object_id": "9",
+            "instance_id": "0",
+            "identify_id": "177"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "filament_settings_id": [
+        "Bambu PLA Basic @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "eSUN PLA+ @BBL X1C"
+      ],
+      "filament_type": [
+        "PLA",
+        "PLA",
+        "PLA",
+        "PLA"
+      ],
+      "layer_height": "0.12",
+      "sparse_infill_density": "15%",
+      "enable_support": "1",
+      "support_type": "tree(auto)",
+      "support_threshold_angle": "20",
+      "curr_bed_type": "Textured PEI Plate",
+      "print_settings_id": "0.12mm High Quality @BBL X1C"
+    },
+    "gcode_entries": [],
+    "slice_info_has_plates": false,
+    "provenance": {
+      "Application": "BambuStudio-02.08.02.61",
+      "CreationDate": "2026-11-09",
+      "MakerLab": "IM3Dv2",
+      "License": null
+    },
+    "status": "saved_geometry_and_settings_only; not a production slice, physical measurement or rights approval",
+    "generated_slice": {
+      "plate_id": 1,
+      "whole_unit_material_g": 513.0737915039062,
+      "whole_unit_seconds": 166566.515625,
+      "objects": [
+        {
+          "name": "Rama.stl",
+          "dimensions_mm": [
+            95.2791976928711,
+            54.4022102355957,
+            220.0
+          ],
+          "minimum_z_mm": -1.4210854715202004e-14,
+          "triangles": 499740
+        },
+        {
+          "name": "Lakshmana.stl",
+          "dimensions_mm": [
+            84.3430404663086,
+            85.47615814208984,
+            200.0
+          ],
+          "minimum_z_mm": 0.0,
+          "triangles": 499964
+        },
+        {
+          "name": "Sita.stl",
+          "dimensions_mm": [
+            87.41085052490234,
+            80.36422729492188,
+            200.0
+          ],
+          "minimum_z_mm": 0.0,
+          "triangles": 500000
+        },
+        {
+          "name": "Anjaneya.stl",
+          "dimensions_mm": [
+            64.61968231201172,
+            55.90957260131836,
+            99.99998474121094
+          ],
+          "minimum_z_mm": 2.9394527700787876e-08,
+          "triangles": 500000
+        }
+      ],
+      "warning": "",
+      "status": "native_slice_verified_not_physically_measured",
+      "slicer_version": "02.08.02.61",
+      "source_sha256": "6eb3a38543e180991ea0e75e685c08fb6b37905494aaf8786c89792b4d35255d",
+      "target_scale": 1,
+      "target_source_sha256": "6eb3a38543e180991ea0e75e685c08fb6b37905494aaf8786c89792b4d35255d",
+      "export_sha256": "521b4c675dcb1a67fca32e5d0b8e2ea31030b87ed31bd42f6a1584e2b8bf4299",
+      "artifact": "ram-darbar/sliced.3mf",
+      "selection": "Saved plate 1 contains Rama, Lakshmana, Sita and Anjaneya; the additional Anjaneya on plate 2 is excluded from this four-figure sales unit.",
+      "physical_validation": "existing owner validation is preserved; no printer operation performed",
+      "active_filaments": [
+        {
+          "id": 2,
+          "filament_id": "GFA00",
+          "total_used_g": 513.0737915039062
+        }
+      ]
+    }
+  },
+  "lakshmi-narasimha": {
+    "asset": "Lakshmi Narasimhar/Print Files/Lakshmi Narasimhar 3MF.3mf",
+    "sha256": "f4cc754207e76272222e2063b77bee91b01fcce976c556235655565ebe32eed0",
+    "saved_geometry": [
+      {
+        "object_id": "2",
+        "dimensions_mm": [
+          69.58153,
+          39.28789,
+          100.0
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "plate_id": "1",
+        "instances": [
+          {
+            "object_id": "2",
+            "instance_id": "0",
+            "identify_id": "85"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "filament_settings_id": [
+        "Generic PLA Silk",
+        "Bambu PLA Basic @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "eSUN PLA+ @BBL X1C"
+      ],
+      "filament_type": [
+        "PLA",
+        "PLA",
+        "PLA",
+        "PLA"
+      ],
+      "layer_height": "0.12",
+      "sparse_infill_density": "15%",
+      "enable_support": "1",
+      "support_type": "tree(auto)",
+      "support_threshold_angle": "20",
+      "curr_bed_type": "Textured PEI Plate",
+      "print_settings_id": "0.12mm High Quality @BBL X1C"
+    },
+    "gcode_entries": [],
+    "slice_info_has_plates": false,
+    "provenance": {
+      "Application": "BambuStudio-02.08.02.61",
+      "CreationDate": "2026-12-05",
+      "MakerLab": "Image to 3D v2",
+      "License": null
+    },
+    "status": "saved_geometry_and_settings_only; not a production slice, physical measurement or rights approval",
+    "generated_slice": {
+      "plate_id": 1,
+      "whole_unit_material_g": 197.47752380371094,
+      "whole_unit_seconds": 60833.3359375,
+      "objects": [
+        {
+          "name": "quant_1",
+          "dimensions_mm": [
+            125.24674987792969,
+            70.71820831298828,
+            180.0
+          ],
+          "minimum_z_mm": 0.0,
+          "triangles": 1967978
+        }
+      ],
+      "warning": "",
+      "status": "native_slice_verified_not_physically_measured",
+      "slicer_version": "02.08.02.61",
+      "source_sha256": "f4cc754207e76272222e2063b77bee91b01fcce976c556235655565ebe32eed0",
+      "target_scale": 1.8,
+      "target_source_sha256": "aad5cf771cd454c4cccd07ab32d34dff42d6291f79d679c468285c956ad809b4",
+      "export_sha256": "b11f629a020202370762eeb336e3fc2766a53af2115b3ae34d92af040bf34653",
+      "artifact": "lakshmi-narasimha/sliced.3mf",
+      "selection": "saved plate 1; no auto-arrangement; whole unit/set",
+      "physical_validation": "existing owner validation is preserved; no printer operation performed",
+      "active_filaments": [
+        {
+          "id": 1,
+          "filament_id": "GFL96",
+          "total_used_g": 197.47752380371094
+        }
+      ]
+    }
+  },
+  "venkateshwara": {
+    "asset": "Tirupati Venkateshwara Swamy/Print Files/Lord Venkateshwara 3MF.3mf",
+    "sha256": "7c43b5dac8823d72df2e04b962e2eabaa7fb5d33965772c7ca09c7e8f7496797",
+    "saved_geometry": [
+      {
+        "object_id": "2",
+        "dimensions_mm": [
+          79.87306,
+          49.4129,
+          200.0
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "plate_id": "1",
+        "instances": [
+          {
+            "object_id": "2",
+            "instance_id": "0",
+            "identify_id": "85"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "filament_settings_id": [
+        "Generic PLA Silk",
+        "Bambu PLA Basic @BBL X1C",
+        "Bambu PLA Basic @BBL X1C",
+        "eSUN PLA+ @BBL X1C"
+      ],
+      "filament_type": [
+        "PLA",
+        "PLA",
+        "PLA",
+        "PLA"
+      ],
+      "layer_height": "0.12",
+      "sparse_infill_density": "15%",
+      "enable_support": "1",
+      "support_type": "tree(auto)",
+      "support_threshold_angle": "20",
+      "curr_bed_type": "Textured PEI Plate",
+      "print_settings_id": "0.12mm High Quality @BBL X1C"
+    },
+    "gcode_entries": [],
+    "slice_info_has_plates": false,
+    "provenance": {
+      "Application": "BambuStudio-02.08.02.61",
+      "CreationDate": "2026-12-06",
+      "MakerLab": "Image to 3D v2",
+      "License": null
+    },
+    "status": "saved_geometry_and_settings_only; not a production slice, physical measurement or rights approval",
+    "generated_slice": {
+      "plate_id": 1,
+      "whole_unit_material_g": 133.05357360839844,
+      "whole_unit_seconds": 46083.8671875,
+      "objects": [
+        {
+          "name": "quant_1",
+          "dimensions_mm": [
+            87.86036682128906,
+            54.354190826416016,
+            220.0
+          ],
+          "minimum_z_mm": -1.4210854715202004e-14,
+          "triangles": 1950298
+        }
+      ],
+      "warning": "",
+      "status": "native_slice_verified_not_physically_measured",
+      "slicer_version": "02.08.02.61",
+      "source_sha256": "7c43b5dac8823d72df2e04b962e2eabaa7fb5d33965772c7ca09c7e8f7496797",
+      "target_scale": 1.1,
+      "target_source_sha256": "7dcd330e6752adae33324ca9759cfeca9fc3fb902d1092b84ecad2237fc61d23",
+      "export_sha256": "43a1a855f053e779f7604033bee4c5d1ee9d2dc989552dde2a07d2e5ee2a983e",
+      "artifact": "venkateshwara/sliced.3mf",
+      "selection": "saved plate 1; no auto-arrangement; whole unit/set",
+      "physical_validation": "existing owner validation is preserved; no printer operation performed",
+      "active_filaments": [
+        {
+          "id": 2,
+          "filament_id": "GFA00",
+          "total_used_g": 133.05357360839844
+        }
+      ]
+    }
+  }
+}

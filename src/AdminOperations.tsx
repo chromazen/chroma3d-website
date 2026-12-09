@@ -141,13 +141,12 @@ export default function AdminOperations() {
             ].map((key) => (
               <div key={key}>
                 <dt>{{ business_identity: "Business identity", tax_approved: "GST treatment", invoice_approved: "Invoicing", costs_approved: "Manufacturing costs", shipping_ready: "Shipping rates & PIN codes", policies_approved: "Customer policies", emails_test_only: "Restricted test emails", live_disabled: "Live payments disabled" }[key]}</dt>
-                <dd>{readiness[key] === true ? "Confirmed" : "Pending"}</dd>
+                <dd>{readiness[key] === true ? "Confirmed" : ({ tax_approved: "Accountant confirmation pending", invoice_approved: "Invoice review pending", costs_approved: "Manufacturing inputs incomplete", shipping_ready: "Courier / PIN evidence pending", policies_approved: "Publication held" }[key] || "Pending")}</dd>
               </div>
             ))}
           </dl>
           <p>
-            {String(readiness.unpriced_editions)} unavailable / unpriced
-            editions · {String(readiness.unreviewed_licences)} digital editions
+            Reviewed catalogue: {settings.variants.filter(c => Object.keys((c.release_review || {}) as Row).length > 0 && Number(c.price_minor) <= 0).length} unpriced editions · {settings.variants.filter(c => Object.keys((c.release_review || {}) as Row).length > 0 && !c.available).length} unavailable editions · {String(readiness.unreviewed_licences)} digital editions
             awaiting rights/licence review.
           </p>
           {(readiness.notes as string[]).map((n) => (
@@ -312,7 +311,7 @@ export default function AdminOperations() {
       )}
       {tab === "Costing" && (
         <>
-          <PricingOperations />
+          <PricingOperations ownerOrderAllocation={settings.planning_defaults?.manufacturing_allocation === "owner_order_v1"} />
           {s.catalogue.map((c) => {
             const v = s.variants.find((v) => v.variant_id === c.id) || {};
             return (

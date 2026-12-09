@@ -14,7 +14,7 @@ test('Phase 6 proposed commercial inputs, financial arithmetic and approval isol
     try { await assert.rejects(db.query(sql, args), pattern); } finally { await db.exec('rollback to savepoint expected_failure'); }
   };
   try {
-    assert.equal(files.length, 37);
+    assert.equal(files.length, 38);
     await db.exec(await readFile(new URL('../../scripts/phase6-catalogue.sql', import.meta.url), 'utf8'));
     await db.exec(`insert into public.products(slug,name,description,category_id) select 'ram-darbar','Ram Darbar QA','Synthetic fixture',id from public.categories limit 1;
      insert into public.variants(product_id,format,sku,price_minor) select id,'print','QA-RAM-P',0 from public.products where slug='ram-darbar';
@@ -27,7 +27,7 @@ test('Phase 6 proposed commercial inputs, financial arithmetic and approval isol
     const drafts = await readFile(new URL('../../scripts/phase6-policy-drafts.sql', import.meta.url), 'utf8');
     await db.exec(config); await db.exec(drafts);
     const actor = await value('select user_id as value from private.admin_members');
-    await t.test('all 37 migrations replay and configuration preserves every effective price and gate', async () => {
+    await t.test('all 38 migrations replay and configuration preserves every effective price and gate', async () => {
       assert.deepEqual(await baseline(), before);
       const c = await value('select planning_defaults as value from private.commerce_settings');
       assert.equal(c.production_approved, false); assert.equal(c.target_margin_bps, 4000);

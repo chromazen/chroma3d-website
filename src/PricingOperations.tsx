@@ -6,7 +6,7 @@ type Settings = { costs: Row; products: Row[]; profiles: (Row & { anchors: Row[]
 const reason = f("reason", "Approval / change reason (at least 10 characters)");
 const choice = (key: string, label: string, values: [string, string][]): Field => ({ key, label, options: values.map(([value,label]) => ({ value, label })) });
 
-export default function PricingOperations() {
+export default function PricingOperations({ ownerOrderAllocation = false }: { ownerOrderAllocation?: boolean }) {
   const [settings, setSettings] = useState<Settings>();
   const [version, setVersion] = useState(0);
   const [variantId, setVariant] = useState("");
@@ -60,8 +60,8 @@ export default function PricingOperations() {
       f("equipment_basis_minor", "Printer + plate basis incl. GST (₹)", "money"), f("productive_life_hours", "Productive life assumption (hours)", "number"),
       f("maintenance_minor_per_hour", "Maintenance / hour (₹)", "money"), f("consumables_minor_per_hour", "Consumables / hour (₹)", "money"),
       f("labour_minor_per_hour", "Labour / hour (₹)", "money"), f("preparation_minutes", "Preparation / plate (minutes)", "number"), f("postprocess_minutes", "Post-processing / unit (minutes)", "number"),
-      f("finishing_minor", "Finishing / unit (₹)", "money"), f("packaging_minor", "Packaging / unit (₹)", "money"), f("overhead_minor", "Allocated overhead / unit (₹)", "money"), f("other_minor", "Other approved cost / unit (₹)", "money"),
-      f("waste_bps", "Waste not already sliced (%)", "percent"), f("failure_bps", "Failure allowance instead of waste (%)", "percent"), f("allowance_note", "Allowance method; avoid duplicated sliced waste", "textarea"),
+      f("finishing_minor", "Finishing / unit (₹)", "money"), f("packaging_minor", "Packaging / unit (₹)", "money"), f("overhead_minor", ownerOrderAllocation ? "Overhead / whole job (₹)" : "Allocated overhead / unit (₹)", "money"), f("other_minor", "Other approved cost / unit (₹)", "money"),
+      f("waste_bps", "Waste not already sliced (%)", "percent"), f("failure_bps", ownerOrderAllocation ? "Material and machine contingency (%)" : "Failure allowance instead of waste (%)", "percent"), f("allowance_note", "Allowance method; avoid duplicated sliced waste", "textarea"),
       f("markup_bps", "Premium markup (80–100%)", "percent"), choice("rounding_minor", "Round pre-tax price upward", [["1","Nearest paisa"],["5000","₹50"],["10000","₹100"]]),
       choice("payment_fee_policy", "Payment fee allocation", [["pending","Pending decision"],["excluded","Explicitly excluded"],["pretax_percentage","Approved fee on pre-tax product receipt only"]]),
       f("payment_fee_bps", "Approved processing fee (%)", "percent"), f("payment_fee_fixed_minor", "Approved fixed processing fee (₹)", "money"),
